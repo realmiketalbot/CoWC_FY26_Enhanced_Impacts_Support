@@ -22,8 +22,9 @@
 > 500 yr are shown without shading or caveats (D-F, revised 2026-11-19).
 > **Poster title (2026-11-19):** the abstract title without the site count: "A Regional
 > Mixed-Population Flood Frequency Analysis: Insights from Colorado".
-> **PIN (QR code):** the abstract's QR/short link (https://col.st/wr18c) points to the current
-> dashboard. Repoint it, or make a new QR code, once the AGU app (D-D) is deployed.
+> **QR code (done 2026-11-19):** the AGU app is deployed as separate Connect Cloud content; new
+> short link https://col.st/qnh4k and QR code on the poster. https://col.st/wr18c still points to the
+> live (pre-M1) dashboard.
 > **Next:** choose poster panels, update `report_figures.R` to read `ffa_*_pgpd.rds`, then Phase A.
 
 ## 1. The stopping point

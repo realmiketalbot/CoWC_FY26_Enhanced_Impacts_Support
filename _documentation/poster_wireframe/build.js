@@ -7,6 +7,8 @@ const path = require("path");
 
 const FIG = "/Users/mtalbot/Desktop/GitHub/CoWC_FY26_Enhanced_Impacts_Support/_documentation/poster_figures";
 const OUT = process.argv[2];
+const QR_PNG = "/Users/mtalbot/My Drive/Documents/School/Colorado State University/Conferences/AGU 2026/QRCode.png";
+const APP_URL = "col.st/qnh4k";
 
 const GREEN = "1E4D2B", GOLD = "C8C372", GREY = "F2F2F2", DARK = "222222", MUTED = "595959";
 const C_RAIN = "B2182B", C_SNOW = "2166AC", C_ROS = "9970AB", C_UNC = "CCCCCC", C_DIAM = "FFF5C2";
@@ -165,8 +167,12 @@ bullets([
   "Rain-on-snow vs snowmelt diagnostic; goodness-of-fit",
   "Trends: no detectable change in annual-maximum flood type (1986–2023)",
 ], x, y, W - qr - 0.2, qr, 17);
-placeholder("New QR\n(PIN)", x + W - qr, y, qr, qr);
-y += qr + G;
+// Dashboard QR code and short link (AGU 2026 deployment)
+s.addImage({ path: QR_PNG, x: x + W - qr, y, w: qr, h: qr, altText: "QR code linking to the dashboard" });
+text([{ text: "Explore the dashboard", options: { breakLine: true } },
+      { text: APP_URL, options: { bold: true, hyperlink: { url: "https://" + APP_URL } } }],
+     x + W - qr - 0.3, y + qr, qr + 0.6, 0.75, { fontSize: 16, color: GREEN, align: "center", margin: 0 });
+y += qr + 0.75 + G;
 
 // References: entries from the Preliminary Proposal's bibliography, in the
 // numbered style of the AGU 2025 poster (10.5 pt).
