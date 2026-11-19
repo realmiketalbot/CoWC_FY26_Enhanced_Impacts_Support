@@ -9,6 +9,10 @@ const FIG = "/Users/mtalbot/Desktop/GitHub/CoWC_FY26_Enhanced_Impacts_Support/_d
 const OUT = process.argv[2];
 const QR_PNG = "/Users/mtalbot/My Drive/Documents/School/Colorado State University/Conferences/AGU 2026/QRCode.png";
 const APP_URL = "col.st/qnh4k";
+// Logos live alongside the poster (not in the public repo).
+const AGU_DIR  = "/Users/mtalbot/My Drive/Documents/School/Colorado State University/Conferences/AGU 2026";
+const AGU_LOGO = AGU_DIR + "/AGU26_AnnualMeeting_HZ_Black-png.png";   // 1579 x 443
+const CSU_LOGO = AGU_DIR + "/CSU_signature_horizontal.png";           // 1500 x 478 (from the AGU 2025 poster)
 
 const GREEN = "1E4D2B", GOLD = "C8C372", GREY = "F2F2F2", DARK = "222222", MUTED = "595959";
 const C_RAIN = "B2182B", C_SNOW = "2166AC", C_ROS = "9970AB", C_UNC = "CCCCCC", C_DIAM = "FFF5C2";
@@ -49,14 +53,19 @@ const bullets = (items, x, y, w, h, size = 24) =>
        x + LIST_PAD, y, w - LIST_PAD, h, { fontSize: size });
 
 // ---- header band ----
-placeholder("AGU26 logo", M, 0.6, 4.5, 3.4);
-placeholder("CSU logo", 42 - M - 4.5, 0.6, 4.5, 3.4);
-text("A Regional Mixed-Population Flood Frequency Analysis: Insights from Colorado",
-     M + 5, 0.35, 42 - 2 * M - 10, 2.3, { fontSize: 58, bold: true, color: GREEN, align: "center", valign: "middle" });
-text("Michael Talbot and Frances V. Davenport", M + 5, 2.65, 42 - 2 * M - 10, 0.9,
+// The CSU file has generous padding, so it is placed wider to match the AGU logo visually.
+const AGU_W = 5.4, CSU_W = 6.6, TX = M + CSU_W + 0.2, TW = 42 - 2 * TX;
+s.addImage({ path: AGU_LOGO, x: M, y: 2.25 - (AGU_W * 443 / 1579) / 2, w: AGU_W, h: AGU_W * 443 / 1579,
+             altText: "AGU26 Annual Meeting logo" });
+s.addImage({ path: CSU_LOGO, x: 42 - M - CSU_W + 0.35, y: 2.25 - (CSU_W * 478 / 1500) / 2, w: CSU_W, h: CSU_W * 478 / 1500,
+             altText: "Colorado State University logo" });
+text([{ text: "A Regional Mixed-Population Flood Frequency Analysis:", options: { breakLine: true } },
+      { text: "Insights from Colorado" }],
+     TX, 0.35, TW, 2.3, { fontSize: 56, bold: true, color: GREEN, align: "center", valign: "middle" });
+text("Michael Talbot and Frances V. Davenport", TX, 2.65, TW, 0.9,
      { fontSize: 40, align: "center", valign: "middle" });
 text("Civil and Environmental Engineering, Colorado State University  |  Preliminary results",
-     M + 5, 3.45, 42 - 2 * M - 10, 0.75, { fontSize: 28, color: MUTED, align: "center", valign: "middle" });
+     TX, 3.45, TW, 0.75, { fontSize: 28, color: MUTED, align: "center", valign: "middle" });
 s.addShape(pres.shapes.LINE, { x: M, y: 4.5, w: 42 - 2 * M, h: 0, line: { color: GOLD, width: 6 } });
 
 // ---- column 1: motivation + methods ----
