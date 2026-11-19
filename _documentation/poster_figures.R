@@ -188,7 +188,7 @@ p <- ggplot(timing, aes(month, share, fill = lab)) +
   theme(strip.placement = "outside", strip.background = element_blank(),
         strip.text.y.left = element_text(angle = 0, hjust = 1, face = "bold", size = TXT$legend),
         panel.grid.major.x = element_blank(), panel.spacing = unit(0.3, "lines"))
-save_fig("02b_peak_timing_by_type.png", p, PANEL_W, 4)
+save_fig("02b_peak_timing_by_type.png", p, PANEL_W, 5)
 message(sprintf("    peak months: %s", paste(timing %>% group_by(lab) %>% slice_max(share, n = 2) %>%
   summarise(m = paste(month, collapse = "/")) %>% mutate(t = paste(lab, m)) %>% pull(t), collapse = "; ")))
 
@@ -308,7 +308,7 @@ p <- ggplot(elev, aes(band_n, ratio)) +
        title = "Mixture effect grows with elevation",
        subtitle = sprintf("Rain fraction (3-class); Spearman ρ = %.2f (p < 0.001)", rho$estimate)) +
   theme_poster
-save_fig("08b_ratio_by_elevation_band.png", p, PANEL_W, 6)
+save_fig("08b_ratio_by_elevation_band.png", p)
 
 # ============================================================================
 # WHICH FLOOD TYPE CONTROLS THE TAIL
@@ -329,7 +329,7 @@ p <- dominant %>% count(return_period, lab) %>% group_by(return_period) %>% muta
        title = "Rain-on-snow dominates more rare floods",
        subtitle = "Flood type with the largest quantile at each site") +
   theme_poster
-save_fig("09_dominant_type_by_rp.png", p, PANEL_W, 6)
+save_fig("09_dominant_type_by_rp.png", p)
 
 ## 10 Dominant type map at Q2 and Q100 ----
 dom_map <- stations %>% inner_join(dominant %>% filter(return_period %in% c(2, 100)), by = "site_no") %>%

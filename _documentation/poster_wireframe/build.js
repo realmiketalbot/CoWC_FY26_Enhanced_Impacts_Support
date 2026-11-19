@@ -77,7 +77,7 @@ bullets([
   "Q: Does a mixed-population FFA [1] change design-flood estimates, at which return periods, and where?",
 ], x, y, W, 3.6, 22);
 y += 3.6;
-y = fig("02b_peak_timing_by_type.png", x, y, W, 1200 / 300) + G;
+y = fig("02b_peak_timing_by_type.png", x, y, W, 1500 / 300) + G;
 
 y = header("Each peak classified by rain fraction", x, y, W);
 bullets([
@@ -86,8 +86,8 @@ bullets([
   "WLDAS [5] rainfall + snowmelt over a basin-scaled antecedent window [6]",
   "Rain fraction = rain / (rain + snowmelt), the inverse of the snow fraction of Kampf and Lefsky [7]",
   "Poisson–GPD [8] per flood type (L-moments [9, 10]); mixture = product of annual-maximum CDFs, vs one fit to all peaks",
-], x, y, W, 5.3, 20);
-y += 5.3;
+], x, y, W, 4.4, 20);
+y += 4.4;
 
 // Native decision tree (editable). Current Script 6b rules.
 const tree = (x0, y0, w) => {
@@ -103,7 +103,7 @@ const tree = (x0, y0, w) => {
     if (lab) text(lab, lx, ly, 0.7, 0.4, { fontSize: 14, color: MUTED, margin: 0 });
   };
   const cx = x0 + w * 0.36, ox = x0 + w * 0.82, dw = 4.2, dh = 1.25, ew = 2.6, eh = 0.75;
-  const r1 = y0 + 0.6, r2 = r1 + 1.75, r3 = r2 + 1.75, r4 = r3 + 1.45;
+  const r1 = y0 + 0.7, r2 = r1 + 1.85, r3 = r2 + 1.85, r4 = r3 + 1.55;
   node(pres.shapes.DIAMOND, "Enough WLDAS data and\nflux ≥ 0.1 mm?", cx, r1, dw, dh, C_DIAM);
   node(pres.shapes.OVAL, "Unclassified", ox, r1, ew, eh, C_UNC);
   arrow(cx + dw / 2, r1, ox - ew / 2, r1, "No", cx + dw / 2 + 0.1, r1 - 0.42);
@@ -153,39 +153,13 @@ text([{ text: "Robust to analysis choices: ", options: { bold: true } },
       { text: "median 100-yr ratio 1.05–1.28 across fitting thresholds and 1.10–1.16 across rain-fraction cutoffs. " },
       { text: "Depends on classification: ", options: { bold: true } },
       { text: "depth threshold 1.16, rain fraction 3-class 1.10, rain fraction 2-class 1.01, so separating rain-on-snow from snowmelt drives most of it." }],
-     x, y, W2, BOT - y, { fontSize: 20 });
+     x, y, W2, 1.4, { fontSize: 20 });
+y += 1.4 + G;
 
-// ---- column 4: elevation, flood type, takeaways, next steps ----
-x = colX(3); y = TOP;
-y = header("Differences peak in high-elevation basins", x, y, W);
-y = fig("08b_ratio_by_elevation_band.png", x, y, W, 1800 / 300) + G;
-y = header("Rain-on-snow drives more rare floods", x, y, W);
-y = fig("09_dominant_type_by_rp.png", x, y, W, 1800 / 300) + G;
-
-y = header("Takeaways", x, y, W);
-text([
-  { text: "1  Floods at nearly all Colorado gages come from more than one process (91% of sites)", options: { breakLine: true, paraSpaceAfter: 8 } },
-  { text: "2  Mixture and single-sample estimates agree for common floods and diverge for rare ones, most strongly above 3,000 m", options: { breakLine: true, paraSpaceAfter: 8 } },
-  { text: "3  Separating rain-on-snow from snowmelt matters most. Is that split physically distinct?" },
-], x + LIST_PAD, y, W - LIST_PAD, 4.2, { fontSize: 21 });
-y += 4.2 + 0.2;
-y = header("Next steps", x, y, W);
-const qr = 2.4;
-bullets([
-  "EQD threshold selection [12]; double-bootstrap confidence intervals",
-  "Rain-on-snow vs snowmelt diagnostic; goodness-of-fit",
-  "Trends: no detectable change in annual-maximum flood type (1986–2023)",
-], x, y, W - qr - 0.2, qr, 17);
-// Dashboard QR code and short link (AGU 2026 deployment)
-s.addImage({ path: QR_PNG, x: x + W - qr, y, w: qr, h: qr, altText: "QR code linking to the dashboard" });
-text([{ text: "Explore the dashboard", options: { breakLine: true } },
-      { text: APP_URL, options: { bold: true, hyperlink: { url: "https://" + APP_URL } } }],
-     x + W - qr - 0.3, y + qr, qr + 0.6, 0.75, { fontSize: 16, color: GREEN, align: "center", margin: 0 });
-y += qr + 0.75 + G;
 
 // References: entries from the Preliminary Proposal's bibliography, in the
 // numbered style of the AGU 2025 poster (10.5 pt).
-y = header("References", x, y, W);
+y = header("References", x, y, W2);
 const REFS = [
   "Yu G, Wright DB, Davenport FV. Diverse physical processes drive upper-tail flood quantiles in the US Mountain West. Geophys Res Lett. 2022;49:e2022GL098855.",
   "Falcone JA. GAGES-II: Geospatial Attributes of Gages for Evaluating Streamflow. U.S. Geological Survey; 2011. doi:10.3133/70046617",
@@ -200,8 +174,43 @@ const REFS = [
   "Davenport FV, Herrera-Estrada JE, Burke M, Diffenbaugh NS. Flood size increases nonlinearly across the western United States in response to lower snow-precipitation ratios. Water Resour Res. 2020;56:e2019WR025571.",
   "Murphy C, Tawn JA, Varty Z. Automated threshold selection and associated inference uncertainty for univariate extremes. Technometrics. 2025;67:215–224.",
 ];
-text(REFS.map((r, i) => ({ text: `${i + 1}. ${r}`, options: { breakLine: i < REFS.length - 1, paraSpaceAfter: 2 } })),
-     x + LIST_PAD, y, W - LIST_PAD, BOT - y - 0.45, { fontSize: 10.5 });
+// Two side-by-side columns across the wide block
+const half = Math.ceil(REFS.length / 2), RW = (W2 - G) / 2;
+[REFS.slice(0, half), REFS.slice(half)].forEach((grp, j) => {
+  text(grp.map((r, i) => ({ text: `${j * half + i + 1}. ${r}`,
+                            options: { breakLine: i < grp.length - 1, paraSpaceAfter: 3 } })),
+       x + j * (RW + G) + (j === 0 ? LIST_PAD : 0), y, RW - (j === 0 ? LIST_PAD : 0), BOT - y, { fontSize: 10.5 });
+});
+console.log("centre ends (refs start) at", y.toFixed(2), "of", BOT);
+
+// ---- column 4: elevation, flood type, takeaways, next steps ----
+x = colX(3); y = TOP;
+y = header("Differences peak in high-elevation basins", x, y, W);
+y = fig("08b_ratio_by_elevation_band.png", x, y, W, 2100 / 300) + G;
+y = header("Rain-on-snow drives more rare floods", x, y, W);
+y = fig("09_dominant_type_by_rp.png", x, y, W, 2100 / 300) + G;
+
+y = header("Takeaways", x, y, W);
+text([
+  { text: "1  Floods at nearly all Colorado gages come from more than one process (91% of sites)", options: { breakLine: true, paraSpaceAfter: 8 } },
+  { text: "2  Mixture and single-sample estimates agree for common floods and diverge for rare ones, most strongly above 3,000 m", options: { breakLine: true, paraSpaceAfter: 8 } },
+  { text: "3  Separating rain-on-snow from snowmelt matters most. Is that split physically distinct?" },
+], x + LIST_PAD, y, W - LIST_PAD, 4.2, { fontSize: 21 });
+y += 4.2 + 0.2;
+y = header("Next steps", x, y, W);
+const qr = 3.0;
+bullets([
+  "EQD threshold selection [12]; double-bootstrap confidence intervals",
+  "Rain-on-snow vs snowmelt diagnostic; goodness-of-fit",
+  "Trends: no detectable change in annual-maximum flood type (1986–2023)",
+], x, y, W - qr - 0.2, qr, 20);
+// Dashboard QR code and short link (AGU 2026 deployment)
+s.addImage({ path: QR_PNG, x: x + W - qr, y, w: qr, h: qr, altText: "QR code linking to the dashboard" });
+text([{ text: "Explore the dashboard", options: { breakLine: true } },
+      { text: APP_URL, options: { bold: true, hyperlink: { url: "https://" + APP_URL } } }],
+     x + W - qr - 0.3, y + qr, qr + 0.6, 0.75, { fontSize: 16, color: GREEN, align: "center", margin: 0 });
+y += qr + 0.75 + G;
+
 text("Funding: FY26 Colorado Water Center Enhanced Impacts Initiative", x, BOT - 0.4, W, 0.4,
      { fontSize: 14, color: MUTED, valign: "bottom" });
 
