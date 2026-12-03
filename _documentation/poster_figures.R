@@ -1,17 +1,20 @@
 #!/usr/bin/env Rscript
 # ============================================================================
-# AGU 2026 poster figures (brainstorm set)
+# AGU 2026 poster figures
 # ============================================================================
-# Every candidate panel for the poster, built from the M1 Poisson–GPD outputs
-# (Script 7). Only the new results are shown; there is no comparison with the
-# initial results. Return periods are ANNUAL, shown to 500 yr without
-# shading or caveats (plan D-F, revised 2026-11-19).
+# The poster compares the two flood-type classification methods on equal
+# terms: depth threshold (Davenport et al. 2020) vs rain fraction (3-class).
+# The 2-class rain-fraction variant is not shown.
+#
+# Figure titles DESCRIBE the figure; the poster's section headings carry the
+# takeaways. Every figure is exported at its placed size on the 42 x 36 in
+# poster (300 dpi), so its text prints at the AGU 2025 sizes: title 24,
+# axis titles / legend / facet labels 16, tick labels 14.
 #
 # Run from the repo root:  Rscript _documentation/poster_figures.R
-# Sensitivity panels (S3, S4) need _data/sensitivity_ratio_summary.rds from
-# _documentation/poster_sensitivity.R and are skipped if it is missing.
-#
-# Output: _documentation/poster_figures/*.png
+# Output: figures/*.png in the AGU 2026 folder in Google Drive, next to the
+# poster (see agu_dir below). The example hydrograph's 15-minute flow is
+# read from data/ in the same folder.
 # ============================================================================
 
 suppressPackageStartupMessages({
@@ -21,450 +24,759 @@ suppressPackageStartupMessages({
 })
 source("functions.R")
 
-fig_dir <- "_documentation/poster_figures"
+# The AGU 2026 poster folder in Google Drive. Found by pattern, so no account
+# name is written into this (public) repo; set AGU2026_DIR to use another folder.
+agu_dir <- Sys.getenv("AGU2026_DIR")
+if (agu_dir == "") {
+  agu_dir <- Sys.glob(path.expand(file.path(
+    "~/Library/CloudStorage/GoogleDrive-*/My Drive/Documents/School",
+    "Colorado State University/Conferences/AGU 2026")))
+  if (length(agu_dir) != 1)
+    stop("Found ", length(agu_dir), " AGU 2026 folders in Google Drive; set AGU2026_DIR to the one to use.")
+}
+stopifnot(dir.exists(agu_dir))
+fig_dir  <- file.path(agu_dir, "figures")
+data_dir <- file.path(agu_dir, "data")
 dir.create(fig_dir, showWarnings = FALSE)
 
 # ---- Data -------------------------------------------------------------------
-ffa_q   <- readRDS("_data/ffa_quantiles_pgpd.rds")
-ffa_c   <- readRDS("_data/ffa_curves_pgpd.rds")
-ffa_p   <- readRDS("_data/ffa_params_pgpd.rds")
-peaks   <- readRDS("_data/pot_peaks_classified_frac_thresh_3class.rds")
-meta    <- readRDS("_data/site_metadata.rds")
+ffa_q  <- readRDS("_data/ffa_quantiles_pgpd.rds")
+ffa_c  <- readRDS("_data/ffa_curves_pgpd.rds")
+ffa_p  <- readRDS("_data/ffa_params_pgpd.rds")
+meta   <- readRDS("_data/site_metadata.rds")
 stations <- readRDS("_data/station_spatial.rds")
-qual    <- readRDS("_data/site_qualifying_years.rds") %>% filter(selected, qualifies)
-qual_years <- split(qual$water_year, qual$site_no)
-n_qual  <- qual %>% count(site_no, name = "n_qual_years")
+basins <- readRDS("_data/boundaries_spatial.rds")
+qual   <- readRDS("_data/site_qualifying_years.rds") %>% filter(selected, qualifies)
+peaks  <- list(depth_thresh       = readRDS("_data/pot_peaks_classified_depth_thresh.rds"),
+               frac_thresh_3class = readRDS("_data/pot_peaks_classified_frac_thresh_3class.rds"))
+sens_c <- readRDS("_data/sensitivity_curves_q100.rds")   # poster_sensitivity_curves.R
+MIXED_SPLIT <- attr(peaks$frac_thresh_3class, "mixed_split")      # ~0.31
 
-MAIN_METHOD <- "frac_thresh_3class"
-SHOWCASE_SITE <- "09115500"   # Tomichi Creek at Sargents (see poster_showcase.R)
-RP_BREAKS   <- c(2, 5, 10, 25, 50, 100, 200, 500)
+METHODS <- c("depth_thresh", "frac_thresh_3class")
+method_labels <- c(depth_thresh = "Depth threshold", frac_thresh_3class = "Rain fraction")
+method_colors <- c("Depth threshold" = "#E66100", "Rain fraction" = "#1A8A8A")   # orange / teal: equal weight, clear of type colours
+CURVES_SITE <- "09361500"   # frequency curves: Animas River at Durango (regulated)
+HEAT_SITE   <- "09255000"   # sensitivity heatmaps: Slater Fork near Slater
+RP_BREAKS <- c(2, 5, 10, 25, 50, 100, 200, 500)
 
-# Labels and colours follow the Hydrology Days 2026 talk (type colours match the dashboard;
-# method and flood-type labels follow the dashboard and proposal). Method colours avoid
-# the type colours.
-method_labels <- c(depth_thresh       = "Depth threshold",
-                   frac_thresh_3class = "Rain fraction (3-class)",
-                   frac_thresh_2class = "Rain fraction (2-class)")
-method_colors <- c("Rain fraction (3-class)" = "black",
-                   "Rain fraction (2-class)" = "#FF7F00",
-                   "Depth threshold"         = "#A65628")
+type_labels <- c(rainfall = "Rainfall", rain_on_snow = "Mixed", snowmelt = "Snowmelt",
+                 unclassified = "Unclassified", mixture = "Mixture", single_sample = "Single sample")
+# Flood-type colours match the dashboard (app.R type_colors).
+type_colors <- c("Rainfall" = "#b2182b", "Mixed" = "#9970ab", "Snowmelt" = "#2166ac",
+                 "Unclassified" = "#bdbdbd", "Mixture" = "black", "Single sample" = "#888888")
+TYPE_LEVELS <- c("Rainfall", "Mixed", "Snowmelt", "Unclassified")
 
-type_labels <- c(rainfall = "Rainfall", snowmelt = "Snowmelt", rain_on_snow = "Rain-on-Snow",
-                 snow_influenced = "Snow-Influenced", unclassified = "Unclassified",
-                 mixture = "Mixture", single_sample = "Single Sample")
-# Flood-type colours match the dashboard (app.R type_colors) and report figures.
-type_colors <- c("Rainfall" = "#b2182b", "Snowmelt" = "#2166ac", "Rain-on-Snow" = "#9970ab",
-                 "Snow-Influenced" = "#2166ac", "Unclassified" = "#cccccc",
-                 "Mixture" = "black", "Single Sample" = "#888888")
-
-# ---- Print sizing (carried over from the AGU 2025 poster) -------------------
-# Figures are exported at exactly their placed size on the 42 x 36 in poster,
-# at 300 dpi, so text prints at these point sizes: title 24, subtitle 18,
-# axis titles and legend 16, tick labels 14. Panel sizes match the wireframe:
-# one column = 9.825 in wide; the wide (two-column) block = 20.15 in.
-PANEL_W <- 9.825
-PANEL_H <- 7
-WIDE_W  <- 20.15
-TXT     <- list(title = 24, subtitle = 18, axis_title = 16, axis_text = 14, legend = 16)
-pt_mm   <- function(pt) pt / ggplot2::.pt          # geom_text size for a point size
-
+# ---- Print sizing -------------------------------------------------------------
+TXT <- list(title = 24, axis_title = 16, axis_text = 14, legend = 16)
+pt_mm <- function(pt) pt / ggplot2::.pt
 poster_text <- theme(
-  plot.title    = element_text(face = "bold", size = TXT$title),
-  plot.subtitle = element_text(size = TXT$subtitle, colour = "grey40"),
-  axis.title    = element_text(size = TXT$axis_title),
-  axis.text     = element_text(size = TXT$axis_text),
-  legend.title  = element_text(size = TXT$legend),
-  legend.text   = element_text(size = TXT$legend),
-  strip.text    = element_text(size = TXT$legend))
+  plot.title   = element_text(face = "bold", size = TXT$title, hjust = 0),
+  plot.title.position = "plot",
+  axis.title   = element_text(size = TXT$axis_title),
+  axis.text    = element_text(size = TXT$axis_text),
+  legend.title = element_text(size = TXT$legend),
+  legend.text  = element_text(size = TXT$legend),
+  strip.text   = element_text(size = TXT$legend, face = "bold"),
+  strip.background = element_blank())
 theme_poster <- theme_bw(base_size = 18) + poster_text +
   theme(panel.grid.minor = element_blank(), legend.position = "bottom")
-
-# Dashed reference line at the 100-yr return period (as in the Hydrology Days talk)
-indicative_layer <- function(...) list(geom_vline(xintercept = 100, linetype = "dashed"))
 rp_axis <- scale_x_log10(breaks = RP_BREAKS, name = "Annual return period (years)")
 
-save_fig <- function(name, p, w = PANEL_W, h = PANEL_H) {
+save_fig <- function(name, p, w, h) {
   ggsave(file.path(fig_dir, name), p, width = w, height = h, units = "in", dpi = 300, bg = "white")
-  message("  ", name)
+  message(sprintf("  %-34s %5.2f x %5.2f in", name, w, h))
 }
 
-# Colorado boundary: tigris when available (as in report_figures.R), else maps.
-co_layers <- function() {
-  if (requireNamespace("tigris", quietly = TRUE)) {
-    st  <- tigris::states(cb = TRUE, class = "sf", progress_bar = FALSE) %>% filter(STUSPS == "CO")
-    cty <- tigris::counties(state = "CO", cb = TRUE, class = "sf", progress_bar = FALSE)
-  } else {
-    st  <- st_as_sf(maps::map("state", "colorado", plot = FALSE, fill = TRUE))
-    cty <- st_as_sf(maps::map("county", "colorado", plot = FALSE, fill = TRUE))
-  }
-  list(state = st_transform(st, 4326), county = st_transform(cty, 4326))
-}
-co <- co_layers()
-co_map <- function(data, ...) {
-  bb <- st_bbox(co$state)
-  ggplot() +
-    geom_sf(data = co$state, fill = "white", colour = NA) +
-    geom_sf(data = co$county, fill = NA, colour = "grey85", linewidth = 0.2) +
-    geom_sf(data = co$state, fill = NA, colour = "grey20", linewidth = 0.5) +
-    geom_sf(data = data, ...) +
-    coord_sf(xlim = bb[c("xmin", "xmax")], ylim = bb[c("ymin", "ymax")]) +
-    theme_void(base_size = 18) + poster_text +
-    theme(legend.position = "right", axis.title = element_blank(), axis.text = element_blank())
-}
+co_state  <- st_as_sf(maps::map("state", "colorado", plot = FALSE, fill = TRUE)) %>% st_transform(4326)
+co_county <- st_as_sf(maps::map("county", "colorado", plot = FALSE, fill = TRUE)) %>% st_transform(4326)
+co_bb <- st_bbox(co_state)
+co_base <- function() list(
+  geom_sf(data = co_state, fill = "white", colour = NA),
+  geom_sf(data = co_county, fill = NA, colour = "grey88", linewidth = 0.2),
+  geom_sf(data = co_state, fill = NA, colour = "grey20", linewidth = 0.5))
+co_coord <- coord_sf(xlim = co_bb[c("xmin", "xmax")], ylim = co_bb[c("ymin", "ymax")], expand = TRUE)
+map_theme <- theme_void(base_size = 18) + poster_text +
+  theme(legend.position = "right", strip.text = element_text(size = TXT$legend, face = "bold"),
+        axis.text = element_blank(), axis.ticks = element_blank())
 
-# Mixture / single-sample ratio per site x method x return period
+# ---- Shared tables --------------------------------------------------------------
+# Peaks above each site's single-sample fitting threshold u (~1 per qualifying
+# year), with an empirical annual return period from their rank.
+above_u <- map_dfr(METHODS, function(m) {
+  u <- ffa_p %>% filter(method == m, curve_type == "single_sample") %>% select(site_no, u, n_years)
+  peaks[[m]] %>% filter(fit_eligible) %>%
+    semi_join(qual, by = c("site_no", "water_year")) %>%
+    inner_join(u, by = "site_no") %>% filter(peak_flow > u) %>%
+    group_by(site_no) %>% arrange(desc(peak_flow), .by_group = TRUE) %>%
+    mutate(rank = row_number(), ri = 1 / (1 - exp(-1 / ((n_years + 1) / rank)))) %>% ungroup() %>%
+    mutate(method = m)
+}) %>%
+  mutate(method_label = factor(method_labels[method], levels = method_labels),
+         type = factor(type_labels[flood_type_raw], levels = TYPE_LEVELS))
+
 ratios <- ffa_q %>%
-  filter(curve_type %in% c("mixture", "single_sample")) %>%
+  filter(method %in% METHODS, curve_type %in% c("mixture", "single_sample")) %>%
   select(site_no, method, return_period, curve_type, discharge_cfs) %>%
   pivot_wider(names_from = curve_type, values_from = discharge_cfs) %>%
   filter(is.finite(mixture), is.finite(single_sample)) %>%
   mutate(ratio = mixture / single_sample,
          method_label = factor(method_labels[method], levels = method_labels))
-
-# Fit pool (eligible peaks in qualifying water years), 3-class labels
-pool <- peaks %>%
-  filter(fit_eligible, is.finite(peak_flow), peak_flow > 0) %>%
-  semi_join(qual, by = c("site_no", "water_year"))
+n_mix <- ratios %>% distinct(method_label, site_no) %>% count(method_label)
+method_n <- setNames(sprintf("%s (n = %d)", n_mix$method_label, n_mix$n), n_mix$method_label)
 
 message("Writing figures to ", fig_dir)
 
 # ============================================================================
-# CONTEXT
+# B  Study area
 # ============================================================================
+st <- stations %>% select(site_no) %>% left_join(meta %>% select(site_no, elev_mean_m), by = "site_no") %>%
+  # same bands as the 100-year ratio by elevation figure
+  mutate(band = cut(elev_mean_m, c(-Inf, 2500, 3000, Inf), labels = c("< 2,500 m", "2,500–3,000 m", "> 3,000 m"), right = FALSE))
+p <- ggplot() + co_base() +
+  geom_sf(data = st %>% arrange(elev_mean_m), aes(fill = band), shape = 21, size = 3.6, colour = "grey15", stroke = 0.4) +
+  scale_fill_manual(values = c("#a1d99b", "#41ab5d", "#00441b"), name = "Mean basin\nelevation",
+                    guide = guide_legend(override.aes = list(size = 6))) +
+  co_coord + labs(title = "Study area",
+                  subtitle = sprintf("USGS streamgages (n = %d) by mean basin elevation", nrow(st))) +
+  map_theme + theme(plot.subtitle = element_text(size = TXT$axis_title + 1))
+save_fig("station_map.png", p, 10, 6.3)
 
-## 01 Study area: sites coloured by qualifying years ----
-p <- co_map(stations %>% left_join(n_qual, by = "site_no"),
-            aes(colour = n_qual_years), size = 3) +
-  scale_colour_viridis_c(name = "Qualifying\nwater years", option = "D", direction = -1) +
-  labs(title = "Study area and streamgage network",
-       subtitle = sprintf("%d USGS gages, >= 20 qualifying water years (WY1986–2023)", nrow(stations)))
-save_fig("01_study_area_qualifying_years.png", p)
-
-## 02 Network composition of fitted peaks by method ----
-comp <- bind_rows(
-  readRDS("_data/pot_peaks_classified_depth_thresh.rds") %>%
-    mutate(method = "depth_thresh", lab = as.character(flood_type_raw)),
-  peaks %>% mutate(method = "frac_thresh_3class", lab = as.character(flood_type_raw)),
-  remap_2class(peaks) %>% mutate(method = "frac_thresh_2class", lab = as.character(flood_type))
-) %>%
-  mutate(lab = if_else(fit_eligible, lab, "unclassified")) %>%
-  count(method, lab) %>% group_by(method) %>% mutate(pct = n / sum(n)) %>% ungroup() %>%
-  mutate(method = factor(method_labels[method], levels = method_labels),
-         lab = factor(type_labels[lab], levels = c("Unclassified", "Snowmelt", "Snow-Influenced",
-                                                   "Rain-on-Snow", "Rainfall")))
-# Snow-Influenced (2-class) = snowmelt blue with rain-on-snow purple stripes,
-# as in the dashboard and report figures.
-type_patterns <- c("Rainfall" = "none", "Snowmelt" = "none", "Rain-on-Snow" = "none",
-                   "Snow-Influenced" = "stripe", "Unclassified" = "none")
-p <- ggplot(comp, aes(method, pct, fill = lab, pattern = lab)) +
-  ggpattern::geom_col_pattern(width = 0.7, colour = NA, pattern_fill = "#9970ab", pattern_colour = NA,
-                              pattern_density = 0.5, pattern_spacing = 0.04, pattern_angle = 45,
-                              pattern_key_scale_factor = 0.5) +
-  geom_text(aes(label = ifelse(pct > 0.04, scales::percent(pct, 1), "")),
-            position = position_stack(vjust = 0.5), colour = "white", size = pt_mm(16)) +
-  scale_fill_manual(values = type_colors, name = NULL) +
-  ggpattern::scale_pattern_manual(values = type_patterns, name = NULL) +
-  scale_y_continuous(labels = scales::percent, expand = c(0, 0)) +
-  labs(x = NULL, y = "Share of candidate peaks", title = "Rain fraction classifies nearly every peak",
-       subtitle = "Share of all candidate peaks, by method") +
+# ============================================================================
+# C  The two classification rules, in rainfall-snowmelt space
+# ============================================================================
+# As in the preliminary proposal (Fig. 1.2): the depth threshold rules in
+# rainfall-snowmelt space, and the rain-fraction rule as a histogram of alpha.
+# No legends: the rule text beside each panel on the poster is coloured by type.
+C_W <- 10; C_H <- 6.3
+# All candidate peaks (fit-eligible, qualifying years), as in the seasonality panel.
+cand_peaks <- function(m) peaks[[m]] %>% filter(fit_eligible) %>% semi_join(qual, by = c("site_no", "water_year")) %>%
+  mutate(type = factor(type_labels[flood_type_raw], levels = TYPE_LEVELS))
+dep <- cand_peaks("depth_thresh") %>% filter(is.finite(total_rain_mm), is.finite(total_melt_mm))
+LIM <- c(0, 400)
+ps  <- scales::pseudo_log_trans(sigma = 1, base = 10)
+brk <- c(0, 1, 5, 10, 50, 100, 400)
+p <- ggplot(dep %>% arrange(type != "Unclassified"), aes(total_rain_mm, total_melt_mm)) +
+  geom_point(aes(colour = type), size = 0.8, alpha = 0.4, stroke = 0) +
+  geom_vline(xintercept = c(5, 10), linetype = "dashed", colour = "grey20") +
+  geom_hline(yintercept = c(5, 10), linetype = "dashed", colour = "grey20") +
+  scale_x_continuous(trans = ps, breaks = brk, limits = LIM, expand = c(0, 0), name = "8-day rainfall (mm)") +
+  scale_y_continuous(trans = ps, breaks = brk, limits = LIM, expand = c(0, 0), name = "8-day snowmelt (mm)") +
+  scale_colour_manual(values = type_colors[TYPE_LEVELS], limits = TYPE_LEVELS, name = NULL,
+                      guide = guide_legend(override.aes = list(shape = 15, size = 7, alpha = 1))) +
+  labs(subtitle = "Depth threshold: antecedent rainfall\nand snowmelt for all candidate peaks") +
   theme_poster
-save_fig("02_composition_by_method.png", p)
+p_dep <- p
 
-## 02b Peak timing by flood type (motivation panel) ----
-timing <- peaks %>%
-  filter(fit_eligible, flood_type_raw %in% c("rainfall", "snowmelt", "rain_on_snow")) %>%
-  mutate(month = factor(month.abb[as.integer(format(peak_date, "%m"))], levels = month.abb),
-         lab = factor(type_labels[flood_type_raw], levels = c("Snowmelt", "Rain-on-Snow", "Rainfall"))) %>%
-  count(lab, month, .drop = FALSE) %>%
-  group_by(lab) %>% mutate(share = n / sum(n)) %>% ungroup()
-p <- ggplot(timing, aes(month, share, fill = lab)) +
-  geom_col(width = 0.8) +
-  facet_grid(lab ~ ., switch = "y") +
-  scale_fill_manual(values = type_colors, guide = "none") +
-  scale_y_continuous(labels = scales::percent_format(1), breaks = c(0, 0.25, 0.5), position = "right",
-                     expand = expansion(mult = c(0, 0.08))) +
-  labs(x = NULL, y = NULL, title = "Each flood type peaks in its own season") +
+rf <- cand_peaks("frac_thresh_3class") %>% filter(is.finite(rain_frac))
+p <- ggplot(rf, aes(rain_frac, fill = type)) +
+  geom_histogram(binwidth = 0.01, boundary = 0, closed = "left") +
+  geom_vline(xintercept = c(MIXED_SPLIT, 0.99), linetype = "dashed", colour = "grey20") +
+  scale_fill_manual(values = type_colors[TYPE_LEVELS], guide = "none") +
+  scale_x_continuous(breaks = c(0, 0.25, 0.5, 0.75, 1), labels = c("0", "0.25", "0.5", "0.75", "1"), expand = c(0, 0),
+                     name = expression("Rain fraction " * alpha)) +
+  scale_y_sqrt(name = "Peaks (square-root scale)", labels = scales::label_comma(), limits = c(0, 30000), expand = c(0, 0)) +
+  labs(subtitle = "Rain fraction: distribution across\nall candidate peaks",
+       caption = expression(alpha * " = rain / (rain + melt) over 5 + ln(" * italic(A) * ") days")) +
+  theme_poster
+p_rf <- p
+# One shared title; each subtitle names the method and what is plotted.
+p <- (p_dep | p_rf) / guide_area() + plot_layout(guides = "collect", heights = c(1, 0.07)) +
+  plot_annotation(title = "How each method classifies candidate peaks",
+                  theme = theme(plot.title = element_text(face = "bold", size = TXT$title))) &
+  theme(legend.position = "bottom", legend.text = element_text(size = TXT$legend + 2),
+        plot.subtitle = element_text(size = TXT$axis_title + 1),
+        plot.caption = element_text(size = 14, hjust = 1, colour = "grey25"), plot.caption.position = "plot",
+        legend.key.spacing.x = unit(0.6, "cm"), legend.margin = margin(0, 0, 0, 0), panel.grid = element_blank())
+save_fig("classification_spaces.png", p, C_W, C_H)
+
+# Agreement between the methods: the same candidate peaks labeled by each. One bar per
+# depth threshold class, filled by what rain fraction calls those peaks (each bar sums
+# to 100%): a single-colour bar means the methods agree.
+ag <- inner_join(cand_peaks("depth_thresh") %>% select(site_no, peak_id, dt = type),
+                 cand_peaks("frac_thresh_3class") %>% select(site_no, peak_id, rf = type),
+                 by = c("site_no", "peak_id")) %>%
+  mutate(dt = factor(dt, levels = rev(TYPE_LEVELS)), rf = factor(rf, levels = TYPE_LEVELS[1:3])) %>%
+  count(dt, rf) %>% group_by(dt) %>% mutate(share = n / sum(n)) %>% ungroup()
+p <- ggplot(ag, aes(share, dt, fill = rf)) +
+  geom_col(width = 0.75, position = position_stack(reverse = TRUE)) +
+  geom_text(aes(label = ifelse(share >= 0.12, scales::percent(share, 1), "")),
+            position = position_stack(vjust = 0.5, reverse = TRUE), colour = "white", size = pt_mm(16)) +
+  scale_fill_manual(values = type_colors, name = NULL) +
+  scale_x_continuous(labels = scales::percent_format(1), breaks = c(0, 0.5, 1), expand = c(0, 0)) +
+  scale_y_discrete(labels = c(Rainfall = "Rainfall", "Mixed" = "Mixed", Snowmelt = "Snowmelt",
+                              Unclassified = "Unclassified")) +
+  labs(x = "Share labeled by rain fraction", y = "Depth threshold class", title = "Agreement between methods",
+       subtitle = "Peaks in each depth threshold class") +
   theme_poster +
-  theme(strip.placement = "outside", strip.background = element_blank(),
-        strip.text.y.left = element_text(angle = 0, hjust = 1, face = "bold", size = TXT$legend),
-        panel.grid.major.x = element_blank(), panel.spacing = unit(0.3, "lines"))
-save_fig("02b_peak_timing_by_type.png", p, PANEL_W, 5)
-message(sprintf("    peak months: %s", paste(timing %>% group_by(lab) %>% slice_max(share, n = 2) %>%
-  summarise(m = paste(month, collapse = "/")) %>% mutate(t = paste(lab, m)) %>% pull(t), collapse = "; ")))
+  theme(panel.grid = element_blank(), panel.border = element_blank(), axis.ticks.y = element_blank(),
+        plot.subtitle = element_text(size = TXT$axis_title + 1),
+        legend.location = "plot", legend.margin = margin(0, 0, 0, 0), legend.key.size = unit(0.2, "in"),
+        legend.key.spacing.x = unit(0.12, "in"), legend.text = element_text(margin = margin(l = 3)),
+        plot.margin = margin(5, 22, 5, 5))   # right margin keeps the "100%" tick label inside
+save_fig("method_agreement.png", p, 5, 4.4)
 
-## 03 Share of rainfall peaks per site (map) ----
-rain_share <- pool %>% group_by(site_no) %>%
-  summarise(rain_share = mean(flood_type_raw == "rainfall"), .groups = "drop")
-p <- co_map(stations %>% inner_join(rain_share, by = "site_no"),
-            aes(colour = rain_share), size = 3) +
-  scale_colour_distiller(palette = "RdBu", direction = -1, labels = scales::percent,
-                         name = "Rainfall\npeaks") +
-  labs(title = "Share of flood peaks driven by rainfall",
-       subtitle = "Rain fraction (3-class); eligible peaks in qualifying water years")
-save_fig("03_rainfall_share_map.png", p)
+# Seasonality of each flood type, as in the first draft: all candidate peaks
+# (fit-eligible, qualifying years), rain fraction classes.
+S_W <- 5; S_H <- 4.4   # same size as method_agreement
+season <- peaks$frac_thresh_3class %>% filter(fit_eligible) %>%
+  semi_join(qual, by = c("site_no", "water_year")) %>%
+  filter(flood_type_raw %in% c("rainfall", "snowmelt", "rain_on_snow")) %>%
+  mutate(month = factor(month.abb[as.integer(format(peak_date, "%m"))], levels = month.abb),
+         type = factor(type_labels[flood_type_raw], levels = c("Rainfall", "Mixed", "Snowmelt"))) %>%
+  count(type, month, .drop = FALSE) %>%
+  mutate(share = n / sum(n))   # share of all peaks, so the stacks add up
+p <- ggplot(season, aes(month, share, fill = type)) +
+  geom_col(width = 0.8) +
+  scale_fill_manual(values = type_colors, name = NULL) +
+  scale_x_discrete(labels = substr(month.abb, 1, 1)) +   # single letters fit 5 in
+  # headroom above the tallest bar (May) for the legend in the top-left corner
+  scale_y_continuous(labels = scales::percent_format(1), breaks = seq(0, 0.20, 0.05),
+                     limits = c(0, 0.215), expand = c(0, 0)) +
+  labs(x = NULL, y = "Share of peaks", title = "Peak types by month", subtitle = "All candidate peaks, rain fraction classes") +
+  theme_poster +
+  theme(plot.subtitle = element_text(size = TXT$axis_title + 1), panel.grid = element_blank(),
+        legend.position = "inside", legend.position.inside = c(0.005, 0.99), legend.justification = c(0, 1),
+        legend.background = element_rect(fill = "white", colour = NA), legend.key.size = unit(0.24, "in"), legend.margin = margin(2, 2, 2, 2))
+save_fig("season_by_type.png", p, S_W, S_H)
 
 # ============================================================================
-# MAIN RESULT: mixture vs single sample
+# D  Showcase site: flood frequency curves under each method
 # ============================================================================
+D_W <- 10; D_H <- 6.3
+site_panel <- function(m, ylim) {
+  pool <- peaks[[m]] %>% filter(site_no == CURVES_SITE, fit_eligible) %>%
+    semi_join(qual, by = c("site_no", "water_year"))
+  prm <- ffa_p %>% filter(site_no == CURVES_SITE, method == m)
+  pts <- prm %>% filter(curve_type != "single_sample") %>%
+    pmap_dfr(function(curve_type, u, n_years, ...)
+      empirical_annual_rp(pool$peak_flow[pool$flood_type_raw == curve_type], u, n_years) %>%
+        mutate(lab = type_labels[curve_type]))
+  ss <- prm %>% filter(curve_type == "single_sample")
+  ss_pts <- empirical_annual_rp(pool$peak_flow, ss$u, ss$n_years)
+  cv <- ffa_c %>% filter(site_no == CURVES_SITE, method == m, is.finite(discharge_cfs)) %>%
+    mutate(lab = type_labels[curve_type])
+  brks <- c("Rainfall", "Mixed", "Snowmelt", "Mixture", "Single sample")
+  ggplot() +
+    geom_vline(xintercept = 100, linetype = "dotted", colour = "grey40") +
+    geom_point(data = ss_pts, aes(ri, peak_flow, shape = "All peaks above u"), colour = "grey45", size = 2.6, stroke = 0.7) +
+    geom_point(data = pts, aes(ri, peak_flow, colour = lab), size = 1.8, alpha = 0.75) +
+    geom_line(data = cv, aes(ri, discharge_cfs, colour = lab, linetype = lab), linewidth = 1.1) +
+    scale_colour_manual(values = type_colors[brks], breaks = brks, limits = brks, name = NULL) +
+    scale_linetype_manual(values = c(Rainfall = "dashed", Mixed = "dashed", Snowmelt = "dashed",
+                                     Mixture = "solid", `Single sample` = "solid"), breaks = brks, limits = brks, name = NULL) +
+    scale_shape_manual(values = c("All peaks above u" = 1), name = NULL) +
+    scale_x_log10(breaks = RP_BREAKS, limits = c(1.05, 500), name = "Annual return period (years)") +
+    scale_y_log10(labels = scales::label_comma(), limits = ylim, name = "Peak discharge (cfs)") +
+    labs(subtitle = method_labels[[m]]) +
+    theme_poster + theme(plot.subtitle = element_text(size = TXT$legend, face = "bold", hjust = 0.5),
+                         legend.key.width = unit(1.2, "cm"))
+}
+# One panel: the figure illustrates how the mixture is built (rain fraction classes).
+rng <- ffa_c %>% filter(site_no == CURVES_SITE, method == "frac_thresh_3class", is.finite(discharge_cfs)) %>%
+  pull(discharge_cfs) %>% range()
+p <- site_panel("frac_thresh_3class", rng) +
+  labs(title = "Flood frequency curves", subtitle = sprintf("Rain fraction, USGS %s", CURVES_SITE)) +
+  theme(plot.subtitle = element_text(size = TXT$axis_title + 1, face = "plain", hjust = 0),
+        legend.position = "right", legend.key.width = unit(1.4, "cm"), legend.spacing.y = unit(0.1, "cm"),
+        panel.grid = element_blank())
+save_fig(sprintf("curves_%s_rain_fraction.png", CURVES_SITE), p, D_W, D_H)
 
-## 04 Ratio by return period (median and IQR), by method ----
-ratio_sum <- ratios %>% group_by(method_label, return_period) %>%
-  summarise(median = median(ratio), q25 = quantile(ratio, .25), q75 = quantile(ratio, .75),
-            share_ge1 = mean(ratio >= 1), n = n(), .groups = "drop")
-p <- ggplot(ratio_sum, aes(return_period, median, colour = method_label, fill = method_label)) +
-  indicative_layer() +
+# ============================================================================
+# E  Classification of peaks above the threshold, by rarity
+# ============================================================================
+bins <- c(1, 2, 5, 10, 25, Inf)
+bin_lab <- c("1–2", "2–5", "5–10", "10–25", "> 25")
+rar <- above_u %>%
+  mutate(bin = cut(ri, bins, bin_lab, right = FALSE)) %>%
+  count(method_label, bin, type, .drop = FALSE) %>%
+  group_by(method_label, bin) %>% mutate(share = n / sum(n), N = sum(n)) %>% ungroup()
+ntext <- rar %>% distinct(method_label, bin, N)
+p <- ggplot(rar, aes(bin, share, fill = type)) +
+  geom_col(width = 0.78) +
+  geom_text(aes(label = ifelse(share >= 0.06, scales::percent(share, 1), "")),
+            position = position_stack(vjust = 0.5), colour = "white", size = pt_mm(14)) +
+  geom_text(data = ntext, aes(bin, 1.0, label = scales::comma(N)), inherit.aes = FALSE,
+            vjust = -0.5, size = pt_mm(14), colour = "grey30") +
+  facet_wrap(~ method_label) +
+  scale_fill_manual(values = type_colors[TYPE_LEVELS], name = NULL) +
+  scale_y_continuous(labels = scales::percent, breaks = seq(0, 1, 0.25), expand = expansion(mult = c(0, 0.11))) +
+  labs(x = "Empirical annual return period of the peak (years)", y = "Share of peaks",
+       title = "Flood type by rarity", subtitle = "Peaks above the fitting threshold") +
+  # No legend: the colours match the classification box above, and the type names in
+  # this box's text are coloured to match.
+  theme_poster + theme(panel.grid.major.x = element_blank(), legend.position = "none",
+                       plot.subtitle = element_text(size = TXT$axis_title + 1),
+                       legend.margin = margin(0, 0, 0, 0), legend.key.spacing.x = unit(0.5, "cm"),
+                       panel.spacing = unit(0.8, "cm"))
+save_fig("type_by_rarity.png", p, 13.0, 5.0)
+
+# Mix of flood types at each gage: one column per gage, all candidate peaks (fit-eligible,
+# qualifying years), rain fraction classes; sorted by snowmelt share, then rainfall share.
+tgc <- peaks$frac_thresh_3class %>% filter(fit_eligible) %>%
+  semi_join(qual, by = c("site_no", "water_year")) %>%
+  semi_join(ratios %>% filter(method == "frac_thresh_3class"), by = "site_no") %>%
+  mutate(type = factor(type_labels[flood_type_raw], levels = c("Rainfall", "Mixed", "Snowmelt"))) %>%
+  count(site_no, type, .drop = FALSE) %>%
+  group_by(site_no) %>% mutate(share = n / sum(n)) %>% ungroup()
+tgc_ord <- tgc %>% select(site_no, type, share) %>% pivot_wider(names_from = type, values_from = share) %>%
+  arrange(Snowmelt, desc(Rainfall))
+tgc <- tgc %>% mutate(site_no = factor(site_no, levels = tgc_ord$site_no))
+p <- ggplot(tgc, aes(site_no, share, fill = type)) +
+  geom_col(width = 1) +
+  scale_fill_manual(values = type_colors, name = NULL) +
+  scale_x_discrete(expand = c(0, 0)) +
+  scale_y_continuous(labels = scales::percent_format(1), breaks = c(0, 0.5, 1), expand = c(0, 0)) +
+  labs(x = sprintf("One column per gage (n = %d)", nrow(tgc_ord)), y = "Share of peaks", title = "Peak types by gage",
+       subtitle = "All candidate peaks, rain fraction classes") +
+  theme_poster +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), panel.grid = element_blank(),
+        plot.subtitle = element_text(size = TXT$axis_title + 1),
+        # legend on the subtitle line, above the right end of the panel
+        legend.position = "inside", legend.position.inside = c(1, 1.02), legend.justification = c(1, 0),
+        legend.direction = "horizontal", legend.background = element_blank(),
+        legend.key.size = unit(0.24, "in"), legend.margin = margin(0, 0, 2, 0))
+save_fig("type_by_gage.png", p, 9.25, 6.3)
+
+# Numbers for the poster text
+message("    unclassified above u (depth): ",
+        scales::percent(mean(above_u$type[above_u$method == "depth_thresh"] == "Unclassified"), 1),
+        "; record peak unclassified at ",
+        sum(above_u$method == "depth_thresh" & above_u$rank == 1 & above_u$type == "Unclassified"), " sites")
+xt <- above_u %>% filter(method == "depth_thresh", type == "Unclassified") %>%
+  select(site_no, peak_id) %>% inner_join(above_u %>% filter(method == "frac_thresh_3class") %>% select(site_no, peak_id, type), by = c("site_no", "peak_id"))
+message("    depth-unclassified peaks above u, rain-fraction labels: ", paste(capture.output(print(round(prop.table(table(xt$type)), 2))), collapse = " | "))
+ntypes <- ffa_p %>% filter(method %in% METHODS, !curve_type %in% c("single_sample")) %>% count(method, site_no)
+message("    sites by number of fitted types: ", paste(capture.output(print(table(ntypes$method, ntypes$n))), collapse = " | "))
+cand <- peaks$depth_thresh %>% semi_join(qual, by = c("site_no", "water_year"))
+message("    unclassified, all candidate peaks (depth): ", scales::percent(mean(cand$flood_type_raw == "unclassified"), 1))
+
+# ============================================================================
+# F  Mixture vs single sample, by method
+# ============================================================================
+rs <- ratios %>% group_by(method_label, return_period) %>%
+  summarise(median = median(ratio), q25 = quantile(ratio, .25), q75 = quantile(ratio, .75), .groups = "drop")
+p <- ggplot(rs, aes(return_period, median, colour = method_label, fill = method_label)) +
   geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
   geom_ribbon(aes(ymin = q25, ymax = q75), alpha = 0.15, colour = NA) +
   geom_line(linewidth = 1.3) + geom_point(size = 3) +
   rp_axis +
-  scale_colour_manual(values = method_colors, name = NULL, aesthetics = c("colour", "fill")) +
-  labs(y = "Mixture / single-sample discharge", title = "Estimates diverge only for rare floods",
-       subtitle = "Median across sites, with interquartile range") +
-  theme_poster
-save_fig("04_ratio_by_return_period.png", p)
+  scale_colour_manual(values = method_colors, labels = method_n, name = NULL, aesthetics = c("colour", "fill")) +
+  labs(y = "Mixture / single sample",
+       title = "Mixture vs single sample ratio by return period",
+       subtitle = "Median and interquartile range across gages") +
+  guides(colour = guide_legend(ncol = 1), fill = guide_legend(ncol = 1)) +
+  theme_poster + theme(legend.position = "inside", legend.position.inside = c(0.02, 0.98),
+                       legend.justification = c(0, 1), legend.background = element_blank(),
+                       panel.grid = element_blank(), plot.subtitle = element_text(size = TXT$axis_title + 1))
+save_fig("ratio_by_rp.png", p, 9, 6.3)
+p_rp <- p
 
-## 04b Same, main method only, with the site-level spread ----
-p <- ratios %>% filter(method == MAIN_METHOD) %>%
-  ggplot(aes(factor(return_period), ratio)) +
-  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
-  geom_violin(fill = "#1b7837", alpha = 0.25, colour = NA, scale = "width") +
-  geom_boxplot(width = 0.18, outlier.size = 0.8, fill = "white") +
-  scale_y_log10() +
-  labs(x = "Annual return period (years)", y = "Mixture / single-sample discharge (log scale)",
-       title = "Mixture vs single-sample ratio across sites",
-       subtitle = "Rain fraction (3-class)") +
-  theme_poster
-save_fig("04b_ratio_distribution_3class.png", p)
+# Share of gages where the mixture raises the 100-year flood by at least x%
+# (exceedance curve of the per-gage ratio), one curve per method.
+F_SC_W <- 9.4; F_SC_H <- 5.4
+r100 <- ratios %>% filter(return_period == 100) %>% mutate(pct = 100 * (ratio - 1))
+grid_x <- seq(-30, 100, 0.5)
+exc <- r100 %>% group_by(method_label) %>%
+  reframe(x = grid_x, share = sapply(grid_x, function(g) mean(pct >= g)))
+marks <- exc %>% filter(x %in% c(0, 25)) %>%
+  mutate(lab = scales::percent(share, 1),
+         up = (method_label == "Rain fraction") == (x == 0),          # label above the higher curve
+         hj = ifelse(up, -0.25, 1.25), vj = ifelse(up, -0.4, 1.4))
+print(marks)
+p <- ggplot(exc, aes(x, share, colour = method_label)) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_step(linewidth = 1.4, direction = "vh") +
+  geom_point(data = marks, size = 3.4) +
+  geom_text(data = marks, aes(label = lab, hjust = hj, vjust = vj), size = pt_mm(16), fontface = "bold", show.legend = FALSE) +
+  scale_colour_manual(values = method_colors, labels = method_n, name = NULL) +
+  scale_x_continuous(breaks = c(-25, 0, 25, 50, 75, 100), labels = function(x) paste0(ifelse(x > 0, "+", ""), x, "%"),
+                     name = "Mixture vs single-sample 100-year discharge") +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1), breaks = seq(0, 1, 0.25),
+                     name = "Share of gages at or above") +
+  labs(title = "Change in the 100-year flood, mixture vs single sample") +
+  theme_poster + theme(legend.position = "inside", legend.position.inside = c(0.98, 0.98),
+                       legend.justification = c(1, 1), legend.background = element_blank())
+save_fig("q100_exceedance.png", p, F_SC_W, F_SC_H)
 
-## 05 Share of sites where the mixture is higher ----
-p <- ggplot(ratio_sum, aes(return_period, share_ge1, colour = method_label)) +
-  indicative_layer() +
-  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey40") +
-  geom_line(linewidth = 1.3) + geom_point(size = 3) +
-  rp_axis +
-  scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
-  scale_colour_manual(values = method_colors, name = NULL) +
-  labs(y = "Sites where mixture >= single sample", title = "The mixture is higher mainly in the tail") +
-  theme_poster
-save_fig("05_share_mixture_higher.png", p)
+# 100-year mixture vs single sample, one point per gage, one pane per method (stacked).
+# Method names sit inside each pane's empty upper-left corner (no strips), so the panes stay large.
+mvs <- ratios %>% filter(return_period == 100)
+mvs_lim <- range(c(mvs$mixture, mvs$single_sample))
+mvs_lab <- n_mix %>% mutate(label = sprintf("%s\n(n = %d)", sub(" ", "\n", method_label), n))
+cfs_short <- scales::label_number(scale_cut = scales::cut_short_scale())   # 100, 1K, 10K, 100K
+p <- ggplot(mvs, aes(single_sample, mixture, colour = method_label)) +
+  geom_abline(linetype = "dashed", colour = "grey40") +
+  geom_point(size = 2.2, alpha = 0.7, stroke = 0) +
+  geom_text(data = mvs_lab, aes(x = mvs_lim[1], y = mvs_lim[2], label = label), inherit.aes = FALSE,
+            hjust = 0, vjust = 1, lineheight = 0.9, size = pt_mm(16), fontface = "bold", colour = "grey15") +
+  facet_wrap(~ method_label, ncol = 1) +
+  scale_colour_manual(values = method_colors, guide = "none") +
+  scale_x_log10(labels = cfs_short, limits = mvs_lim) +
+  scale_y_log10(labels = cfs_short, limits = mvs_lim) +
+  coord_equal() +   # square panes
+  labs(x = "Single sample (cfs)", y = "Mixture (cfs)", title = "Mixture vs\nsingle sample",
+       subtitle = "100-year flood, one point\nper gage; dashed: 1:1") +
+  theme_poster +
+  theme(plot.subtitle = element_text(size = TXT$axis_title + 1), strip.text = element_blank(),
+        panel.spacing = unit(0.25, "in"), panel.grid = element_blank())
+save_fig("mixture_vs_single_q100.png", p, 3.6, 6.3)   # width fitted to square panes
+p_mvs <- p
 
-## 06 Ratio map at 100 yr ----
-r100 <- ratios %>% filter(method == MAIN_METHOD, return_period == 100)
-lim  <- max(abs(log(r100$ratio)))
-p <- co_map(stations %>% inner_join(r100, by = "site_no"), aes(colour = log(ratio)), size = 3.2) +
-  scale_colour_gradient2(low = "#2166ac", mid = "grey90", high = "#b2182b", midpoint = 0,
-                         limits = c(-lim, lim), labels = function(x) round(exp(x), 2),
-                         name = "Q100 ratio\n(mixture /\nsingle sample)") +
-  labs(title = "Mixture higher across most of Colorado",
-       subtitle = "Rain fraction (3-class), Poisson–GPD. Circled: showcase site (Tomichi Creek)") +
-  geom_sf(data = stations %>% filter(site_no == SHOWCASE_SITE), shape = 21, size = 7,
-          stroke = 1.1, colour = "black", fill = NA)
-save_fig("06_ratio_map_q100.png", p)
+# 100-year mixture flood under each classification method, gages with a mixture under both.
+mm <- ffa_q %>% filter(method %in% METHODS, curve_type == "mixture", return_period == 100, is.finite(discharge_cfs)) %>%
+  select(site_no, method, discharge_cfs) %>% pivot_wider(names_from = method, values_from = discharge_cfs) %>% drop_na()
+mm_r <- mm$frac_thresh_3class / mm$depth_thresh
+message(sprintf("    method vs method Q100: %d gages; rain fraction / depth threshold median %.2f; differ by > 10%% at %.0f%%",
+                nrow(mm), median(mm_r), 100 * mean(abs(log(mm_r)) > log(1.1))))
+stopifnot(min(mm[-1]) >= 100, max(mm[-1]) <= 1e5)
+p <- ggplot(mm, aes(depth_thresh, frac_thresh_3class)) +
+  geom_abline(linetype = "dashed", colour = "grey40") +
+  geom_point(size = 2.6, alpha = 0.7, stroke = 0, colour = "grey20") +
+  scale_x_log10(labels = cfs_short, limits = c(100, 1e5), breaks = 10^(2:5), expand = expansion(0)) +
+  scale_y_log10(labels = cfs_short, limits = c(100, 1e5), breaks = 10^(2:5), expand = expansion(0)) +
+  coord_equal() +
+  labs(x = "Depth threshold (cfs)", y = "Rain fraction (cfs)", title = "Mixture by method",
+       subtitle = sprintf("100-year flood, one point per gage\n(n = %d); dashed: 1:1", nrow(mm))) +
+  theme_poster + theme(panel.grid = element_blank(), plot.subtitle = element_text(size = TXT$axis_title + 1),
+                       plot.margin = margin(6, 22, 6, 6))
+save_fig("q100_method_vs_method.png", p, 5.1, 6.3)   # width fitted to the square pane
 
-## 07 Mixture vs single sample, Q100 scatter (by elevation) ----
-p <- r100 %>% left_join(meta %>% select(site_no, elev_mean_m), by = "site_no") %>%
-  ggplot(aes(single_sample, mixture, colour = elev_mean_m)) +
-  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
-  geom_point(size = 2.2, alpha = 0.85) +
-  scale_x_log10(labels = scales::label_comma(), name = "Single-sample Q100 (cfs)") +
-  scale_y_log10(labels = scales::label_comma(), name = "Mixture Q100 (cfs)") +
-  scale_colour_viridis_c(option = "C", name = "Mean basin\nelevation (m)") +
-  labs(title = "Mixture vs single-sample 100-year flood") +
-  theme_poster + theme(legend.position = "right")
-save_fig("07_scatter_q100.png", p)
+# ============================================================================
+# G  Which flood type controls the tail; elevation
+# ============================================================================
+dominant <- ffa_q %>%
+  filter(method %in% METHODS, !curve_type %in% c("mixture", "single_sample"), is.finite(discharge_cfs)) %>%
+  semi_join(ratios %>% distinct(site_no, method), by = c("site_no", "method")) %>%   # gages with a mixture
+  group_by(site_no, method, return_period) %>% slice_max(discharge_cfs, n = 1, with_ties = FALSE) %>% ungroup() %>%
+  mutate(type = factor(type_labels[curve_type], levels = TYPE_LEVELS[1:3]),
+         method_label = factor(method_labels[method], levels = method_labels),
+         method_n = factor(method_n[as.character(method_label)], levels = method_n))
+# Rain fraction only: bars by return period, and a companion map for the 100-year
+# flood. No legends (type names in the box text are coloured to match).
+dom_rf <- dominant %>% filter(method == "frac_thresh_3class")
+n_rf <- n_distinct(dom_rf$site_no)
+g_theme <- theme(legend.position = "none", plot.subtitle = element_text(size = TXT$axis_title + 1))
+p <- dom_rf %>% count(return_period, type) %>%
+  group_by(return_period) %>% mutate(share = n / sum(n)) %>% ungroup() %>%
+  ggplot(aes(factor(return_period), share, fill = type)) +
+  geom_col(width = 0.78) +
+  scale_fill_manual(values = type_colors) +
+  scale_y_continuous(labels = scales::percent, breaks = seq(0, 1, 0.25), expand = c(0, 0)) +
+  labs(x = "Annual return period (years)", y = "Share of gages",
+       title = "Controlling type",
+       subtitle = sprintf("By return period, rain fraction (n = %d)", n_rf)) +
+  theme_poster + theme(panel.grid.major.x = element_blank()) + g_theme
+save_fig("dominant_type_by_rp.png", p, 5, 4.4)
 
-## 08 Ratio vs elevation, coloured by rainfall share ----
-p <- r100 %>% left_join(meta %>% select(site_no, elev_mean_m), by = "site_no") %>%
-  left_join(rain_share, by = "site_no") %>%
-  ggplot(aes(elev_mean_m, ratio, colour = rain_share)) +
-  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
-  geom_point(size = 2.2, alpha = 0.85) +
-  geom_smooth(aes(group = 1), method = "loess", formula = y ~ x, colour = "black", se = FALSE, linewidth = 0.7) +
-  scale_y_log10() +
-  scale_colour_distiller(palette = "RdBu", direction = -1, labels = scales::percent, name = "Rainfall\npeaks") +
-  labs(x = "Mean basin elevation (m)", y = "Q100 ratio (mixture / single sample)",
-       title = "Ratio vs elevation") +
-  theme_poster + theme(legend.position = "right")
-save_fig("08_ratio_vs_elevation.png", p)
+dom_map <- stations %>% select(site_no) %>%
+  inner_join(dom_rf %>% filter(return_period == 100) %>% select(site_no, type), by = "site_no")
+stopifnot(nrow(dom_map) == n_rf)
+message("    100-yr controlling type (map): ", paste(names(table(dom_map$type)), table(dom_map$type), collapse = ", "))
+set.seed(1)   # random draw order, so no type systematically covers another
+p <- ggplot() + co_base() +
+  geom_sf(data = dom_map %>% slice_sample(prop = 1), aes(colour = type), shape = 16, size = 3.6) +
+  scale_colour_manual(values = type_colors) +
+  co_coord + labs(title = "Controlling type",
+                  subtitle = sprintf("100-year flood, rain fraction (n = %d)", n_rf)) +
+  map_theme + g_theme
+save_fig("dominant_type_map_q100.png", p, 5, 4.4)
 
-## 08b Ratio by elevation band (poster panel) ----
-elev <- r100 %>% left_join(meta %>% select(site_no, elev_mean_m), by = "site_no") %>%
-  filter(is.finite(elev_mean_m))
-rho <- cor.test(elev$ratio, elev$elev_mean_m, method = "spearman", exact = FALSE)
+# Rain fraction only: 100-year mixture vs single sample, points coloured by the controlling type
+# (the type with the largest 100-year quantile, as in the map).
+rfsc <- ratios %>% filter(method == "frac_thresh_3class", return_period == 100) %>%
+  inner_join(dom_rf %>% filter(return_period == 100) %>% select(site_no, type), by = "site_no")
+stopifnot(nrow(rfsc) == n_rf)
+set.seed(1)
+p <- ggplot(rfsc %>% slice_sample(prop = 1), aes(single_sample, mixture, colour = type)) +   # random draw order
+  geom_abline(linetype = "dashed", colour = "grey40") +
+  geom_point(size = 2.6, alpha = 0.85, stroke = 0) +
+  scale_colour_manual(values = type_colors, breaks = TYPE_LEVELS[1:3], name = NULL,
+                      guide = guide_legend(override.aes = list(size = 5, alpha = 1))) +
+  scale_x_log10(labels = cfs_short, limits = range(c(rfsc$mixture, rfsc$single_sample))) +
+  scale_y_log10(labels = cfs_short, limits = range(c(rfsc$mixture, rfsc$single_sample))) +
+  coord_equal() +
+  labs(x = "Single sample (cfs)", y = "Mixture (cfs)", title = "100-year flood",
+       subtitle = sprintf("Rain fraction (n = %d)", n_rf)) +
+  theme_poster +
+  theme(plot.subtitle = element_text(size = TXT$axis_title + 1),
+        panel.grid = element_blank(), legend.position = "right", legend.key = element_blank(),
+        legend.key.size = unit(0.22, "in"), legend.text = element_text(size = 14))
+save_fig("mixture_vs_single_q100_rain_fraction.png", p, 5.85, 4.4)   # width fitted to a square pane
+
+# Rain fraction: 100-year mixture / single sample at each gage, sorted. Columns start at 1
+# (no change), so each one shows how far the mixture moves the 100-year flood, up or down.
+rcol <- ratios %>% filter(method == "frac_thresh_3class", return_period == 100) %>%
+  inner_join(dom_rf %>% filter(return_period == 100) %>% select(site_no, type), by = "site_no") %>%   # controlling type
+  arrange(ratio) %>% mutate(rank = row_number())
+print(rcol %>% group_by(type) %>% summarise(n = n(), med = median(ratio), above_1.1 = sum(ratio > 1.1), below_0.9 = sum(ratio < 0.9), top20 = sum(rank > n_rf - 20)))
+message(sprintf("    ratio column chart: n = %d; above 1: %d; median %.2f; range %.2f-%.2f; >1.1: %d; <0.9: %d",
+                nrow(rcol), sum(rcol$ratio > 1), median(rcol$ratio), min(rcol$ratio), max(rcol$ratio),
+                sum(rcol$ratio > 1.1), sum(rcol$ratio < 0.9)))
+p <- ggplot(rcol) +
+  geom_rect(aes(xmin = rank - 0.5, xmax = rank + 0.5, ymin = 1, ymax = ratio, fill = type)) +
+  scale_fill_manual(values = type_colors, breaks = TYPE_LEVELS[1:3], name = NULL) +
+  geom_hline(yintercept = 1, colour = "grey20", linewidth = 0.5) +
+  scale_x_continuous(expand = c(0, 0)) +
+  scale_y_log10(breaks = c(0.8, 0.9, 1, 1.25, 1.5, 2), labels = c("0.8", "0.9", "1", "1.25", "1.5", "2")) +
+  labs(x = "One column per gage, sorted", y = "Mixture / single sample",
+       title = "Mixture vs single sample ratio, 100-year flood",
+       subtitle = sprintf("Colored by controlling type, rain fraction (n = %d)", nrow(rcol))) +
+  theme_poster +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), panel.grid = element_blank(),
+        plot.subtitle = element_text(size = TXT$axis_title + 1),
+        legend.position = "inside", legend.position.inside = c(0.01, 0.97), legend.justification = c(0, 1),
+        legend.background = element_rect(fill = "white", colour = NA), legend.key.size = unit(0.22, "in"))
+save_fig("ratio_by_gage_q100_rain_fraction.png", p, 9.25, 6.3)
+d100 <- dominant %>% filter(return_period == 100) %>% select(site_no, method, type) %>%
+  pivot_wider(names_from = method, values_from = type) %>% drop_na()
+print(dominant %>% filter(return_period %in% c(2, 100)) %>% count(method, return_period, type) %>% group_by(method, return_period) %>% mutate(p = round(n / sum(n), 2)))
+message(sprintf("    Q100 controlling type agrees at %.0f%% of %d gages", 100 * mean(d100[[2]] == d100[[3]]), nrow(d100)))
+
 band_lab <- c("< 2,500 m", "2,500–3,000 m", "> 3,000 m")
-elev <- elev %>%
-  mutate(band = cut(elev_mean_m, c(-Inf, 2500, 3000, Inf), labels = band_lab, right = FALSE)) %>%
-  group_by(band) %>% mutate(band_n = sprintf("%s\n(n = %d)", band, n())) %>% ungroup() %>%
-  mutate(band_n = factor(band_n, levels = unique(band_n[order(band)])))
-med <- elev %>% group_by(band_n) %>% summarise(m = median(ratio), top = max(ratio), .groups = "drop")
-p <- ggplot(elev, aes(band_n, ratio)) +
+elev <- ratios %>% filter(return_period == 100) %>%
+  left_join(meta %>% select(site_no, elev_mean_m), by = "site_no") %>% filter(is.finite(elev_mean_m)) %>%
+  mutate(band = cut(elev_mean_m, c(-Inf, 2500, 3000, Inf), labels = band_lab, right = FALSE))
+med <- elev %>% group_by(method_label, band) %>% summarise(m = median(ratio), n = n(), .groups = "drop")
+print(med)
+# Boxes only (no points or outliers), so limits are set in coord_cartesian():
+# scale limits would drop data before the quartiles are computed.
+p <- ggplot(elev, aes(band, ratio, fill = method_label)) +
   geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
-  geom_jitter(width = 0.18, height = 0, size = 2.4, alpha = 0.45, colour = "#1E4D2B") +
-  geom_boxplot(width = 0.45, fill = NA, outlier.shape = NA, linewidth = 0.9) +
-  geom_label(data = med, aes(band_n, top, label = sprintf("median %.2f", m)),
-             vjust = -0.4, size = pt_mm(16), label.size = 0, fill = "white") +
-  scale_y_log10(breaks = c(0.7, 0.8, 1, 1.25, 1.5, 2), expand = expansion(mult = c(0.05, 0.12))) +
-  labs(x = "Mean basin elevation", y = "Q100 mixture / single sample",
-       title = "Mixture effect grows with elevation",
-       subtitle = sprintf("Rain fraction (3-class); Spearman ρ = %.2f (p < 0.001)", rho$estimate)) +
-  theme_poster
-save_fig("08b_ratio_by_elevation_band.png", p)
+  # no outlines: boxes and whiskers in the method colour, median as a white line
+  geom_boxplot(aes(colour = method_label), outlier.shape = NA, linewidth = 0.7, width = 0.66,
+               position = position_dodge(0.78), key_glyph = "rect") +
+  geom_errorbar(data = med, aes(x = band, ymin = m, ymax = m, group = method_label), inherit.aes = FALSE,
+                width = 0.66, position = position_dodge(0.78), colour = "white", linewidth = 1.2) +
+  geom_text(data = med, aes(band, 0.62, label = n, colour = method_label), position = position_dodge(0.78),
+            size = pt_mm(14), fontface = "bold", show.legend = FALSE) +
+  scale_fill_manual(values = method_colors, name = NULL) +
+  scale_colour_manual(values = method_colors, guide = "none") +
+  scale_x_discrete(labels = c("< 2,500", "2,500–3,000", "> 3,000")) +
+  scale_y_log10(breaks = c(0.75, 1, 1.5, 2)) +
+  coord_cartesian(ylim = c(0.6, 2.1)) +
+  labs(x = "Mean basin elevation (m)", y = "Mixture / single sample",
+       title = "Mixture vs single sample\nratio by elevation", subtitle = "100-year flood",
+       caption = "Numbers: gages per box; outliers not shown") +
+  theme_poster + theme(panel.grid = element_blank(), legend.position = "top",
+                       plot.subtitle = element_text(size = TXT$axis_title + 1),
+                       legend.justification = "right", legend.margin = margin(0, 0, -6, 0),
+                       plot.caption = element_text(size = 14, hjust = 1, colour = "grey25"), plot.caption.position = "plot")
+save_fig("ratio_by_elevation.png", p, 5.0, 6.3)
+p_elev <- p
+
+# The three mixture-vs-single-sample figures side by side: one title, each panel's subtitle says what it shows.
+sub_theme <- theme(plot.title = element_blank(), plot.subtitle = element_text(size = TXT$axis_title + 1))
+pr <- wrap_elements(full = p_rp + labs(title = NULL, subtitle = "By return period: median and IQR across gages") + sub_theme) |
+      wrap_elements(full = p_mvs + labs(title = NULL, subtitle = "100-year flood, each gage") + sub_theme) |
+      wrap_elements(full = p_elev + labs(title = NULL, subtitle = "100-year flood by elevation") + sub_theme)
+pr <- pr + plot_layout(widths = c(9, 3.9, 5)) +
+  plot_annotation(title = "Mixture vs single sample ratio",
+                  theme = theme(plot.title = element_text(face = "bold", size = TXT$title)))
+save_fig("ratio_mixture_vs_single.png", pr, 9 + 3.9 + 5, 6.3)
 
 # ============================================================================
-# WHICH FLOOD TYPE CONTROLS THE TAIL
+# Bottom band: how much do methodological choices matter?
 # ============================================================================
-type_q <- ffa_q %>%
-  filter(method == MAIN_METHOD, !curve_type %in% c("mixture", "single_sample"), is.finite(discharge_cfs))
-dominant <- type_q %>% group_by(site_no, return_period) %>%
-  slice_max(discharge_cfs, n = 1, with_ties = FALSE) %>% ungroup() %>%
-  mutate(lab = factor(type_labels[curve_type], levels = c("Snowmelt", "Rain-on-Snow", "Rainfall")))
+# Sensitivity teaser.
+# H1: rain fraction with vs without the mixed / snowmelt split, per gage.
+# The single sample is identical in both, so only the mixture differs.
+H_W <- 6.2; H_H <- 5.0
+split <- ffa_q %>% filter(return_period == 100, curve_type %in% c("mixture", "single_sample"),
+                          method %in% c("frac_thresh_2class", "frac_thresh_3class")) %>%
+  select(site_no, method, curve_type, discharge_cfs) %>%
+  pivot_wider(names_from = c(method, curve_type), values_from = discharge_cfs) %>%
+  transmute(site_no, r2 = frac_thresh_2class_mixture / frac_thresh_2class_single_sample,
+            r3 = frac_thresh_3class_mixture / frac_thresh_3class_single_sample) %>% drop_na()
+message(sprintf("    split: 3-class ratio higher at %.0f%% of %d gages; > 1.1 at %.0f%% (3-class) vs %.0f%% (2-class)",
+                100 * mean(split$r3 > split$r2), nrow(split), 100 * mean(split$r3 > 1.1), 100 * mean(split$r2 > 1.1)))
+cls_lab <- c(r2 = "2 classes: rainfall, snow-influenced", r3 = "3 classes: rainfall, mixed, snowmelt")
+sl <- split %>% pivot_longer(c(r2, r3), names_to = "k", values_to = "ratio") %>%
+  mutate(k = factor(cls_lab[k], levels = cls_lab))
+share <- sl %>% group_by(k) %>% summarise(s = mean(ratio > 1.1), .groups = "drop")
+p <- ggplot(sl, aes(ratio, fill = k)) +
+  annotate("rect", xmin = 1.1, xmax = Inf, ymin = -Inf, ymax = Inf, fill = "grey93") +
+  geom_histogram(binwidth = 0.025, boundary = 1, closed = "left", colour = "white", linewidth = 0.2) +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey30") +
+  geom_text(data = share, aes(x = 2.25, y = Inf, label = sprintf("%.0f%% of gages\nabove 1.1", 100 * s)),
+            hjust = 1, vjust = 1.3, size = pt_mm(16), lineheight = 0.9, inherit.aes = FALSE) +
+  facet_wrap(~ k, ncol = 1) +
+  scale_fill_manual(values = c("grey55", "#9970ab"), guide = "none") +
+  scale_x_continuous(limits = c(0.65, 2.3), breaks = c(0.75, 1, 1.25, 1.5, 1.75, 2, 2.25),
+                     labels = c("0.75", "1", "1.25", "1.5", "1.75", "2", "2.25"),
+                     name = "100-year mixture / single sample") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05)), name = "Gages") +
+  labs(title = "Rain fraction with 2 vs 3 classes") +
+  theme_poster + theme(strip.text = element_text(hjust = 0, face = "bold", size = 16),
+                       panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(),
+                       panel.spacing = unit(0.4, "cm"))
+save_fig("split_hist.png", p, H_W, H_H)
 
-## 09 Dominant type by return period ----
-p <- dominant %>% count(return_period, lab) %>% group_by(return_period) %>% mutate(pct = n / sum(n)) %>%
-  ggplot(aes(factor(return_period), pct, fill = lab)) +
-  geom_col(width = 0.75) +
-  scale_fill_manual(values = type_colors, name = "Largest flood type") +
-  scale_y_continuous(labels = scales::percent, expand = c(0, 0)) +
-  labs(x = "Annual return period (years)", y = "Share of sites",
-       title = "Rain-on-snow dominates more rare floods",
-       subtitle = "Flood type with the largest quantile at each site") +
-  theme_poster
-save_fig("09_dominant_type_by_rp.png", p)
+# H2: share of gages whose 100-year mixture estimate moves > 10% from baseline
+# under each alternative (one setting changed at a time).
+base_q <- sens_c %>% filter(param == "rate", value == 1) %>% select(method, site_no, mix0 = mixture)
+moved <- function(d) mean(abs(log(d)) > log(1.1))
+alt <- sens_c %>% inner_join(base_q, by = c("method", "site_no")) %>%
+  group_by(param, method, value) %>% summarise(share = moved(mixture / mix0), .groups = "drop")
+pick <- tribble(~param,   ~value, ~group,                     ~lab,
+                "rate",    0.5,   "Fitting threshold",         "0.5 per yr",
+                "rate",    2,     "Fitting threshold",         "2 per yr",
+                "d_low",   3,     "Depth threshold",           "smaller total 3 mm",
+                "d_low",   7,     "Depth threshold",           "smaller total 7 mm",
+                "d_high",  8,     "Depth threshold",           "larger total 8 mm",
+                "d_high",  15,    "Depth threshold",           "larger total 15 mm",
+                "alpha_r", 0.90,  "Rain fraction",     "α[r] = 0.90",
+                "alpha_r", 0.95,  "Rain fraction",     "α[r] = 0.95",
+                "alpha_s", 0.20,  "Rain fraction",     "α[s] = 0.20",
+                "alpha_s", 0.40,  "Rain fraction",     "α[s] = 0.40")
+bars <- pick %>% inner_join(alt %>% mutate(value = round(value, 3)), by = c("param", "value"))
+w100 <- ffa_q %>% filter(return_period == 100, curve_type == "mixture", is.finite(discharge_cfs)) %>%
+  select(site_no, method, discharge_cfs) %>% pivot_wider(names_from = method, values_from = discharge_cfs)
+struct <- tibble(
+  group = "Classification", method = c("frac_thresh_3class", "frac_thresh_3class"),
+  lab = c("2 classes instead of 3", "depth threshold vs rain fraction"),
+  share = c(with(drop_na(w100[, c("frac_thresh_2class", "frac_thresh_3class")]), moved(frac_thresh_2class / frac_thresh_3class)),
+            with(drop_na(w100[, c("depth_thresh", "frac_thresh_3class")]),       moved(depth_thresh / frac_thresh_3class))))
+bars <- bind_rows(struct, bars) %>%
+  mutate(method_label = factor(method_labels[method], levels = method_labels),
+         group = factor(group, levels = c("Classification", "Fitting threshold", "Depth threshold", "Rain fraction")),
+         row = paste(group, lab, method))
+bars <- bars %>% arrange(group, desc(share)) %>% mutate(row = factor(row, levels = rev(unique(row))))
+lab_map <- setNames(bars$lab, bars$row)
+print(bars %>% select(group, lab, method, share))
+p <- ggplot(bars, aes(share, row, fill = method_label)) +
+  geom_col(width = 0.7, position = position_dodge(0.75)) +
+  geom_text(aes(label = scales::percent(share, 1)), hjust = -0.15, size = pt_mm(14), colour = "grey20") +
+  facet_grid(group ~ ., scales = "free_y", space = "free_y") +
+  scale_y_discrete(labels = function(x) parse(text = sprintf("'%s'", lab_map[x]) %>%
+                     str_replace("'(α\\[[rs]\\]) = ([0-9.]+)'", "\\1 == '\\2'"))) +
+  scale_x_continuous(labels = scales::percent, limits = c(0, 0.88), breaks = c(0, 0.25, 0.5, 0.75),
+                     expand = expansion(mult = c(0, 0))) +
+  scale_fill_manual(values = method_colors, name = NULL) +
+  labs(x = "Share of gages whose 100-year mixture changes > 10%", y = NULL,
+       title = "Gages affected by each alternative") +
+  theme_poster + theme(legend.position = "top", legend.justification = "right",
+                       legend.margin = margin(0, 0, -8, 0), panel.grid.major.y = element_blank(),
+                       strip.text.y = element_text(angle = 0, hjust = 0, size = 14),
+                       axis.text.y = element_text(size = 14))
+save_fig("gage_sensitivity.png", p, 7.6, H_H)
 
-## 10 Dominant type map at Q2 and Q100 ----
-dom_map <- stations %>% inner_join(dominant %>% filter(return_period %in% c(2, 100)), by = "site_no") %>%
-  mutate(rp = factor(paste0(return_period, "-year"), levels = c("2-year", "100-year")))
-p <- co_map(dom_map, aes(colour = lab), size = 2.6) + facet_wrap(~ rp) +
-  scale_colour_manual(values = type_colors, name = "Largest\nflood type") +
-  labs(title = "Dominant flood type: common vs rare floods")
-save_fig("10_dominant_type_map_q2_q100.png", p, WIDE_W, PANEL_H)
-
-# ============================================================================
-# EXAMPLE SITES
-# ============================================================================
-r3 <- ratios %>% filter(method == MAIN_METHOD, return_period == 100)
-three_type <- ffa_p %>% filter(method == MAIN_METHOD, curve_type %in% c("rainfall", "snowmelt", "rain_on_snow")) %>%
-  count(site_no) %>% filter(n == 3) %>% pull(site_no)
-r3t <- r3 %>% filter(site_no %in% three_type)
-example_sites <- unique(c(
-  if ("09081600" %in% r3$site_no) "09081600",                          # report example (Crystal R.)
-  r3t$site_no[which.min(abs(r3t$ratio - median(r3$ratio)))],          # typical ratio
-  r3$site_no[which.max(r3$ratio)]                                       # largest divergence
-))
-
-site_name <- function(s) {
-  nm <- meta$station_name[meta$site_no == s]
-  str_trunc(str_to_title(nm), 42)
+# Heatmaps over both depth thresholds (poster_threshold_sweep.R): fill = type with the
+# largest 100-year quantile, opacity = 100-year mixture (one gage) or median ratio (network).
+dgrid <- readRDS("_data/sensitivity_depth_grid_q100.rds") %>%
+  mutate(type = factor(type_labels[control], TYPE_LEVELS[1:3]))
+heat <- function(d, title, subtitle, aname, alab, abreaks = waiver(), alim = NULL) {
+  ggplot(d, aes(d_low, d_high, fill = type, alpha = z)) +
+    geom_tile(width = 0.5, height = 0.5) +
+    scale_fill_manual(values = type_colors[TYPE_LEVELS[1:3]], limits = TYPE_LEVELS[1:3], name = NULL,
+                      guide = guide_legend(order = 1, override.aes = list(alpha = 1))) +
+    scale_alpha_continuous(range = c(0.2, 1), name = aname, labels = alab, breaks = abreaks, limits = alim,
+                           guide = guide_legend(order = 2, reverse = TRUE, override.aes = list(fill = "black"))) +
+    scale_x_continuous(breaks = seq(2, 10, 2), expand = c(0, 0), name = "Lower threshold (mm)") +
+    scale_y_continuous(breaks = seq(5, 20, 5), expand = c(0, 0), name = "Upper threshold (mm)") +
+    labs(title = title, subtitle = subtitle) +
+    theme_poster + theme(panel.grid = element_blank(), legend.position = "right", legend.text = element_text(size = 14),
+                         plot.subtitle = element_text(size = TXT$axis_title + 1),
+                         axis.title = element_text(size = 14), legend.key.size = unit(0.2, "in"),
+                         legend.spacing.y = unit(0.02, "in"), legend.justification = c(0, 0.4), legend.margin = margin(0, 0, 0, 0),
+                         legend.title = element_text(size = 14, margin = margin(b = 2)),
+                         plot.margin = margin(4, 4, 4, 4))
 }
-
-plot_example <- function(s) {
-  cur <- ffa_c %>% filter(site_no == s, method == MAIN_METHOD, is.finite(discharge_cfs)) %>%
-    mutate(lab = factor(type_labels[curve_type], levels = names(type_colors)))
-  prm <- ffa_p %>% filter(site_no == s, method == MAIN_METHOD)
-  sp  <- pool %>% filter(site_no == s)
-  pts <- prm %>% filter(curve_type != "single_sample") %>%
-    pmap_dfr(function(curve_type, u, n_years, ...) {
-      empirical_annual_rp(sp$peak_flow[sp$flood_type_raw == curve_type], u, n_years) %>%
-        mutate(lab = type_labels[curve_type])
-    }) %>% mutate(lab = factor(lab, levels = names(type_colors)))
-  ratio <- r3$ratio[r3$site_no == s]
-  ggplot() +
-    indicative_layer() +
-    geom_point(data = pts, aes(ri, peak_flow, colour = lab), size = 1.4, alpha = 0.6) +
-    geom_line(data = cur, aes(ri, discharge_cfs, colour = lab, linetype = lab), linewidth = 0.9) +
-    scale_x_log10(breaks = RP_BREAKS, limits = c(1.1, 500), name = "Annual return period (years)") +
-    scale_y_log10(labels = scales::label_comma(), name = "Peak discharge (cfs)") +
-    scale_colour_manual(values = type_colors, name = NULL, drop = TRUE) +
-    scale_linetype_manual(values = c("Rainfall" = "solid", "Snowmelt" = "solid", "Rain-on-Snow" = "solid",
-                                     "Mixture" = "solid", "Single Sample" = "dashed"), name = NULL) +
-    labs(title = sprintf("%s (%s)", site_name(s), s),
-         subtitle = sprintf("Q100 ratio = %.2f", ratio)) +
-    theme_poster + theme(plot.title = element_text(size = 11))
+# Example gages: all three types fitted at every (or nearly every) pair; see messages. Same 1 mm grid as the network
+# grid, from a lower threshold of 1 mm.
+# The two example heatmaps share one legend (on the rain-fraction plot), so their 100-year
+# opacity scale is fixed to cover both (depth 2,041-2,831 cfs; rain fraction 1,866-3,452 cfs).
+HEAT_ALIM <- c(1800, 3500); HEAT_ABREAKS <- c(2000, 2500, 3000)
+HEAT_W_NOLEG <- 3.4   # depth-threshold heatmap without the legend: same panel size as the 5 in rain-fraction plot
+example_heat <- function(site, subtitle, file) {
+  ex <- dgrid %>% filter(site_no == site, d_low %in% 1:10, d_high %in% 5:15, d_high >= d_low + 1, is.finite(mixture)) %>% mutate(z = mixture)
+  if (any(ex$n_types < 3)) message("    ", site, ": fewer than 3 fitted types at (lower, upper) ", paste(sprintf("(%g, %g)", ex$d_low, ex$d_high)[ex$n_types < 3], collapse = " "))
+  message(sprintf("    %s: %d pairs, %.0f-%.0f cfs (%.2fx), single sample %.0f; at 5/10 %.0f (%s); %s", site, nrow(ex), min(ex$z), max(ex$z),
+                  max(ex$z) / min(ex$z), ex$single_sample[1], ex$z[ex$d_low == 5 & ex$d_high == 10],
+                  ex$type[ex$d_low == 5 & ex$d_high == 10], paste(names(table(ex$type)), table(ex$type), collapse = ", ")))
+  pex <- heat(ex, "Depth threshold", subtitle, "100-yr (cfs)", scales::label_comma(), HEAT_ABREAKS, HEAT_ALIM)
+  pex$layers[[1]] <- geom_tile(width = 1, height = 1, show.legend = TRUE)
+  pex <- pex + scale_fill_manual(values = type_colors[TYPE_LEVELS[1:3]], limits = TYPE_LEVELS[1:3], name = NULL) +
+    scale_x_continuous(breaks = seq(2, 10, 2), expand = c(0, 0), name = "Lower threshold (mm)") +
+    scale_y_continuous(breaks = seq(5, 15, 5), expand = c(0, 0), name = "Upper threshold (mm)") +
+    theme(legend.position = "none")   # shared legend lives on the rain-fraction heatmap
+  save_fig(file, pex, HEAT_W_NOLEG, 3.1)
+  invisible(pex)
 }
-message("  example sites: ", paste(example_sites, collapse = ", "))
-for (s in example_sites) save_fig(sprintf("11_example_curves_%s.png", s), plot_example(s))
-p <- wrap_plots(lapply(example_sites, plot_example), nrow = 1, guides = "collect") &
-  theme(legend.position = "bottom")
-save_fig("11_example_curves_panel.png", p, WIDE_W, 7.5)
+pex <- example_heat(HEAT_SITE, sprintf("100-yr type and size, %s", HEAT_SITE), sprintf("heatmap_%s_depth_threshold.png", HEAT_SITE))
+
+# Rain-fraction counterpart: snowmelt cutoff by rainfall cutoff, same gage.
+fgrid <- readRDS("_data/sensitivity_frac_grid_q100.rds") %>% mutate(type = factor(type_labels[control], TYPE_LEVELS[1:3]))
+fx <- fgrid %>% filter(site_no == HEAT_SITE, is.finite(mixture)) %>% mutate(z = mixture, d_low = a_s, d_high = a_r)
+message(sprintf("    rain fraction: %d pairs, %.0f-%.0f cfs (%.2fx), single sample %.0f; %s; fewer than 3 types at (a_s, a_r) %s", nrow(fx), min(fx$z), max(fx$z),
+                max(fx$z) / min(fx$z), fx$single_sample[1], paste(names(table(fx$type)), table(fx$type), collapse = ", "),
+                paste(sprintf("(%g, %g)", fx$a_s, fx$a_r)[fx$n_types < 3], collapse = " ")))
+pf <- heat(fx, "Rain fraction", sprintf("100-yr type and size, %s", HEAT_SITE), "100-yr (cfs)", scales::label_comma(), HEAT_ABREAKS, HEAT_ALIM)
+pf$layers[[1]] <- geom_tile(width = 0.05, height = 0.02, show.legend = TRUE)
+pf <- pf + scale_fill_manual(values = type_colors[TYPE_LEVELS[1:3]], limits = TYPE_LEVELS[1:3], drop = FALSE, name = NULL,
+                             guide = guide_legend(order = 1, override.aes = list(alpha = 1))) +
+  scale_x_continuous(breaks = seq(0.1, 0.6, 0.1), labels = c("0.1", "", "0.3", "", "0.5", ""), expand = c(0, 0),
+                     name = expression("Snowmelt cutoff " * alpha[s])) +
+  scale_y_continuous(breaks = c(0.75, 0.87, 0.99), expand = c(0, 0), name = "Rainfall cutoff")   # 0.99 in the baseline
+save_fig(sprintf("heatmap_%s_rain_fraction.png", HEAT_SITE), pf, 5, 3.1)
+
+# Both heatmaps in one figure: one title, method names as panel titles, one shared legend.
+panel_title <- theme(plot.title = element_text(size = TXT$axis_title, face = "bold", hjust = 0.5),
+                     plot.title.position = "panel")
+pc <- (pex + labs(title = "Depth threshold", subtitle = NULL) + panel_title |
+       pf + labs(title = "Rain fraction", subtitle = NULL) + panel_title) +
+  plot_layout(guides = "collect") +
+  plot_annotation(title = "Threshold sensitivity",
+                  subtitle = sprintf("100-year flood type (color) and size (shading), gage %s", HEAT_SITE),
+                  theme = theme(plot.title = element_text(face = "bold", size = TXT$title),
+                                plot.subtitle = element_text(size = TXT$axis_title + 1)))
+save_fig(sprintf("sensitivity_%s.png", HEAT_SITE), pc, 9.25, 4)
 
 # ============================================================================
-# DIAGNOSTICS
+# Example water year: candidate peaks and antecedent rain and snowmelt
 # ============================================================================
+# Sub-daily flow for one water year, cached from USGS NWIS (the project's raw
+# 15-minute files live on the lab server); daily basin rain and melt from the
+# 60-day WLDAS lookbacks stored with each peak.
+HYD_WY <- 1997
+# Mar-Sep: the snowmelt and rainfall seasons
+hyd_d0 <- as.Date(sprintf("%d-03-01", HYD_WY)); hyd_d1 <- as.Date(sprintf("%d-09-30", HYD_WY))
+hyd_iv <- readRDS(file.path(data_dir, sprintf("unit_flow_%s_wy%d.rds", CURVES_SITE, HYD_WY)))
+hyd_pk <- peaks$frac_thresh_3class %>% filter(site_no == CURVES_SITE, peak_date >= hyd_d0, peak_date <= hyd_d1) %>%
+  mutate(type = factor(type_labels[flood_type_raw], levels = TYPE_LEVELS[1:3]),
+         t = map(peak_date, function(d) { s <- hyd_iv %>% filter(as.Date(t, tz = "America/Denver") == d); s$t[which.max(s$q)] }) %>%
+           do.call(c, .))
+hyd_thr <- unique(hyd_pk$candidate_threshold_cfs); hyd_win <- unique(hyd_pk$search_radius)
+hyd_wins <- hyd_pk %>% transmute(xmin = as.POSIXct(peak_date - hyd_win + 1), xmax = as.POSIXct(peak_date + 1))
+hyd_forc <- readRDS("_data/accum_curves_60d.rds") %>%
+  filter(site_no == CURVES_SITE, date >= hyd_d0, date <= hyd_d1) %>% distinct(date, rain_mm_day, melt_mm_day) %>%
+  pivot_longer(c(rain_mm_day, melt_mm_day), names_to = "var", values_to = "mm") %>%
+  mutate(var = factor(ifelse(var == "rain_mm_day", "Rain", "Snowmelt"), levels = c("Rain", "Snowmelt")),
+         x = as.POSIXct(date) + 12 * 3600)
+hyd_xlim <- as.POSIXct(c(hyd_d0, hyd_d1 + 1))
+hyd_x <- scale_x_datetime(limits = hyd_xlim, expand = c(0, 0), date_breaks = "1 month", date_labels = "%b")
+hyd_theme <- theme_bw(base_size = 18) + poster_text +
+  theme(panel.grid = element_blank(), legend.title = element_blank(), plot.subtitle = element_text(size = 17),
+        legend.position = "inside", legend.justification = c(0, 1),
+        legend.background = element_rect(fill = "white", colour = NA), legend.key = element_blank())
+hyd_shade <- geom_rect(data = hyd_wins, aes(xmin = xmin, xmax = xmax, ymin = -Inf, ymax = Inf), inherit.aes = FALSE, fill = "grey88")
+h1 <- ggplot() + hyd_shade +
+  geom_hline(yintercept = hyd_thr, linetype = "dashed", linewidth = 0.6, colour = "grey30") +
+  annotate("text", x = as.POSIXct(sprintf("%d-08-17", HYD_WY)), y = hyd_thr, label = "Median daily maximum",
+           vjust = -0.5, hjust = 1, size = pt_mm(14), colour = "grey30") +
+  geom_line(data = hyd_iv %>% filter(t >= hyd_xlim[1], t < hyd_xlim[2]), aes(t, q), linewidth = 0.5, colour = "grey15") +
+  geom_point(data = hyd_pk, aes(t, peak_flow, fill = type), shape = 21, size = 4.5, stroke = 0.8, colour = "white") +
+  scale_fill_manual(values = type_colors[TYPE_LEVELS[1:3]], drop = FALSE) +
+  scale_y_continuous(labels = scales::comma, expand = expansion(c(0, 0.05)), limits = c(0, NA)) +
+  hyd_x + labs(x = NULL, y = "Streamflow (cfs)", title = "Candidate peaks and antecedent rain and snowmelt",
+               subtitle = sprintf("Gage %s, Mar-Sep %d, rain fraction classes; shading: %d days before each peak", CURVES_SITE, HYD_WY, hyd_win)) +
+  hyd_theme + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), legend.position.inside = c(0.02, 1), legend.box.margin = margin(2, 0, 0, 0))
+h2 <- ggplot() + hyd_shade +
+  geom_col(data = hyd_forc, aes(x, mm, fill = var), width = 86400, position = "stack", na.rm = TRUE) +
+  scale_fill_manual(values = c(Rain = "#b2182b", Snowmelt = "#2166ac")) +
+  scale_y_continuous(expand = expansion(c(0, 0.05))) +
+  hyd_x + labs(x = NULL, y = "Rain + melt (mm/day)") + hyd_theme + theme(legend.position = "none")
+save_fig(sprintf("hydrograph_%s_wy%d.png", CURVES_SITE, HYD_WY), h1 / h2 + plot_layout(heights = c(3, 2)), 10, 6.3)
 
-## 12 Shape parameter distribution ----
-xi_df <- ffa_p %>% filter(method == MAIN_METHOD) %>%
-  mutate(lab = factor(type_labels[curve_type], levels = c("Rainfall", "Snowmelt", "Rain-on-Snow", "Single Sample")))
-p <- ggplot(xi_df, aes(lab, xi, fill = lab)) +
-  annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0.5, ymax = Inf, fill = "#fddbc7", alpha = 0.6) +
-  geom_hline(yintercept = 0, colour = "grey40") +
-  geom_violin(alpha = 0.4, colour = NA, scale = "width") +
-  geom_boxplot(width = 0.18, fill = "white", outlier.size = 0.8) +
-  scale_fill_manual(values = type_colors, guide = "none") +
-  labs(x = NULL, y = expression("GPD shape " * xi),
-       title = "Fitted tail shape by flood type",
-       subtitle = sprintf("Shaded: xi > 0.5 (%.0f%% of type fits); rain fraction (3-class)",
-                          100 * mean(xi_df$xi[xi_df$curve_type != "single_sample"] > 0.5))) +
-  theme_poster
-save_fig("12_shape_parameter.png", p)
-
-## 13 Dispersion index of annual exceedance counts (S1; Proposal App. A.2) ----
-disp <- ffa_p %>% filter(method == MAIN_METHOD) %>%
-  pmap_dfr(function(site_no, curve_type, u, ...) {
-    wys <- qual_years[[site_no]]
-    sp  <- pool[pool$site_no == site_no, ]
-    x   <- if (curve_type == "single_sample") sp else sp[sp$flood_type_raw == curve_type, ]
-    cnt <- tabulate(match(x$water_year[x$peak_flow > u], wys), nbins = length(wys))
-    M   <- length(wys)
-    tibble(site_no = site_no, curve_type = curve_type, M = M, D = var(cnt) / mean(cnt),
-           lo = qchisq(0.025, M - 1) / (M - 1), hi = qchisq(0.975, M - 1) / (M - 1))
-  }) %>%
-  mutate(status = case_when(D < lo ~ "Under-dispersed", D > hi ~ "Over-dispersed", TRUE ~ "Consistent with Poisson"),
-         lab = factor(type_labels[curve_type], levels = c("Rainfall", "Snowmelt", "Rain-on-Snow", "Single Sample")))
-disp_share <- disp %>% group_by(lab) %>%
-  summarise(txt = sprintf("%.0f%% within", 100 * mean(status == "Consistent with Poisson")), .groups = "drop")
-p <- ggplot(disp, aes(lab, D)) +
-  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
-  geom_jitter(aes(colour = status), width = 0.25, height = 0, size = 1.3, alpha = 0.7) +
-  geom_text(data = disp_share, aes(lab, Inf, label = txt), vjust = 1.4, size = pt_mm(14)) +
-  scale_colour_manual(values = c("Consistent with Poisson" = "grey55", "Over-dispersed" = "#b2182b",
-                                 "Under-dispersed" = "#2166ac"), name = NULL) +
-  scale_y_continuous(expand = expansion(mult = c(0.05, 0.12))) +
-  labs(x = NULL, y = "Dispersion index (variance / mean)",
-       title = "Are annual exceedance counts Poisson?",
-       subtitle = "Counts above u per qualifying water year; 95% chi-square bounds per site") +
-  theme_poster
-save_fig("13_dispersion_index.png", p)
-saveRDS(disp, file.path(fig_dir, "dispersion_index.rds"))
-
-# ============================================================================
-# SENSITIVITY (S3, S4)
-# ============================================================================
-sens_file <- "_data/sensitivity_ratio_summary.rds"
-if (file.exists(sens_file)) {
-  sens <- readRDS(sens_file) %>% filter(method == MAIN_METHOD)
-  sens_plot <- function(fam, title, subtitle) {
-    d <- sens %>% filter(family %in% c("baseline", fam)) %>%
-      mutate(setting = fct_relevel(factor(setting), "Baseline"))
-    ggplot(d, aes(return_period, median, colour = setting)) +
-      indicative_layer() +
-      geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
-      geom_line(aes(linewidth = setting == "Baseline")) + geom_point(size = 1.8) +
-      scale_linewidth_manual(values = c(`TRUE` = 1.4, `FALSE` = 0.8), guide = "none") +
-      scale_colour_manual(values = c("Baseline" = "black", setNames(
-        scales::brewer_pal(palette = "Set2")(max(3, n_distinct(d$setting) - 1))[seq_len(n_distinct(d$setting) - 1)],
-        setdiff(levels(d$setting), "Baseline"))), name = NULL) +
-      rp_axis +
-      labs(y = "Median mixture / single sample", title = title, subtitle = subtitle) +
-      theme_poster
-  }
-  save_fig("14_sensitivity_threshold.png",
-           sens_plot("S3", "Sensitivity to the fitting threshold",
-                     "Interim rate-based threshold (baseline: ~1 exceedance per year); EQD replaces it later"))
-  save_fig("15_sensitivity_rain_fraction.png",
-           sens_plot("S4", "Sensitivity to the rain-fraction cutoffs",
-                     "Baseline: alpha_r = 0.99, alpha_s = network median of mixed events"))
-} else {
-  message("  (skipping 14-15: run _documentation/poster_sensitivity.R first)")
-}
-
+q100 <- ratios %>% filter(return_period == 100)
+print(q100 %>% group_by(method) %>% summarise(above = mean(ratio > 1), q25 = quantile(ratio, .25), q75 = quantile(ratio, .75)))
 message("Done.")
