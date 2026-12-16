@@ -145,8 +145,9 @@ spills vs. base releases). lmomco rejects the sample, and `fit_pgpd()`
 returns NULL, so the curve is **silently dropped**. The site's combined
 mixture is then built from Rainfall and Snowmelt only, although 6 of its 7
 largest peaks are Mixed. This also happened under the interim rule.
-Open: log failed fits, and do not build a mixture when a type with ≥ 20
-peaks could not be fitted.
+Fixed (2026-12-16): Script 7 logs every fit attempt to `_data/ffa_fit_log.rds`
+and builds no mixture when a type with ≥ 20 peaks failed. In the current
+run this is the only failure, and only this site's combined mixture is removed.
 
 **Very heavy tails.** Fits with ξ > 0.5 (infinite variance): 466 of 2,777 at 105
 sites under EQD, vs 311 under the interim rule. Their regulated share (0.69)

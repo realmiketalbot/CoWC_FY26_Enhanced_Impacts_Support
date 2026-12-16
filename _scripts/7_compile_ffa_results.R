@@ -49,6 +49,10 @@
 #   _data/ffa_classification_summary.rds  peak composition by method
 #                                 (schema unchanged; read by the App and
 #                                 report_figures.R)
+#   _data/ffa_fit_log.rds         one row per fit attempt (site_no, method,
+#                                 curve_type): n_pool, status (fitted,
+#                                 too_few_peaks, selection_failed, fit_failed),
+#                                 mixture_built
 #   curve_type is a flood type name, "mixture" or "single_sample".
 #
 # The previous outputs (ffa_*_gpd.rds, ffa_*_lp3.rds, ffa_ros_temporal.rds)
@@ -127,12 +131,19 @@ run_site_method <- function(site, method_name, cfg, regulated) {
   pool    <- site_peaks %>% filter(fit_eligible, water_year %in% wys)
   floor_u <- site_peaks$candidate_threshold_cfs[1]
 
+  # Every attempt is logged with a status: fitted, too_few_peaks
+  # (< MIN_TYPE_COUNT; not a failure), selection_failed or fit_failed.
+  log_rows <- list()
+  log_fit <- function(curve_name, n, status)
+    log_rows[[length(log_rows) + 1L]] <<- tibble(site_no = site, method = method_name, regulated = regulated,
+                                                 curve_type = curve_name, n_pool = n, status = status)
+
   fit_one <- function(x, curve_name) {
     x <- x[is.finite(x)]
+    if (length(x) < MIN_TYPE_COUNT) { log_fit(curve_name, length(x), "too_few_peaks"); return(NULL) }
     sel <- if (THRESH_RULE == "rate") {
       select_threshold_rate(x, n_years, floor_u, MIN_TYPE_COUNT, THRESH_RATE)
     } else {
-      if (length(x) < MIN_TYPE_COUNT) return(NULL)
       cand <- unname(quantile(x, EQD_PROBS))
       if (is.finite(floor_u) && floor_u < min(x)) cand <- c(floor_u, cand)
       # Fixed seed per site x method x curve: results repeat across runs and
@@ -142,9 +153,10 @@ run_site_method <- function(site, method_name, cfg, regulated) {
       select_threshold_eqd(x, candidates = unique(cand), B = EQD_B, m = EQD_M,
                            estimator = "lmom", min_count = MIN_TYPE_COUNT)
     }
-    if (is.null(sel)) return(NULL)
-    f <- fit_pgpd(x, sel$u, n_years, min_n = MIN_TYPE_COUNT)
-    if (is.null(f)) return(NULL)
+    if (is.null(sel)) { log_fit(curve_name, length(x), "selection_failed"); return(NULL) }
+    f <- suppressWarnings(fit_pgpd(x, sel$u, n_years, min_n = MIN_TYPE_COUNT))
+    if (is.null(f)) { log_fit(curve_name, length(x), "fit_failed"); return(NULL) }
+    log_fit(curve_name, length(x), "fitted")
     c(f, list(k = sel$k, u_rule = sel$rule))
   }
 
@@ -154,16 +166,21 @@ run_site_method <- function(site, method_name, cfg, regulated) {
     if (!is.null(f)) fits[[typ]] <- f
   }
   type_fits <- fits
+  # A mixture needs every type with enough peaks: if one failed, the mixture
+  # would silently omit that type's floods, so none is built.
+  type_failed <- any(vapply(log_rows, function(r) r$status %in% c("selection_failed", "fit_failed"), logical(1)))
+  build_mixture <- length(type_fits) >= 2L && !type_failed
   f_ss <- fit_one(pool$peak_flow, "single_sample")
   if (!is.null(f_ss)) fits[["single_sample"]] <- f_ss
 
+  fit_log <- bind_rows(log_rows)
   if (length(fits) == 0L)
-    return(list(class_rows = class_rows, curves = NULL, quantiles = NULL, params = NULL))
+    return(list(class_rows = class_rows, curves = NULL, quantiles = NULL, params = NULL, fit_log = fit_log))
 
   curves_at <- function(ri) {
     out <- purrr::imap_dfr(fits, function(f, nm)
       tibble(curve_type = nm, ri = ri, discharge_cfs = pgpd_quantile(ri, f)))
-    if (length(type_fits) >= 2L)
+    if (build_mixture)
       out <- bind_rows(out, tibble(curve_type = "mixture", ri = ri,
                                    discharge_cfs = pgpd_mixture_quantile(ri, type_fits)))
     out %>% mutate(site_no = site, method = method_name, regulated = regulated,
@@ -179,7 +196,8 @@ run_site_method <- function(site, method_name, cfg, regulated) {
   list(class_rows = class_rows,
        curves     = curves_at(RI_DENSE),
        quantiles  = curves_at(RI_GRID) %>% rename(return_period = ri),
-       params     = params)
+       params     = params,
+       fit_log    = fit_log %>% mutate(mixture_built = build_mixture))
 }
 
 # ============================================================================
@@ -203,6 +221,7 @@ curves    <- gather("curves",     c("site_no", "method", "curve_type", "ri"))
 quantiles <- gather("quantiles",  c("site_no", "method", "curve_type", "return_period"))
 params    <- gather("params",     c("site_no", "method", "curve_type"))
 class_sum <- gather("class_rows", c("site_no", "method", "flood_type"))
+fit_log   <- gather("fit_log",    c("site_no", "method", "curve_type"))
 
 run_config <- list(min_type_count = MIN_TYPE_COUNT, thresh_rule = THRESH_RULE,
                    thresh_rate = if (THRESH_RULE == "rate") THRESH_RATE else NA,
@@ -220,6 +239,7 @@ saveRDS(curves,    file.path(OUT_DIR, "ffa_curves_pgpd.rds"))
 saveRDS(quantiles, file.path(OUT_DIR, "ffa_quantiles_pgpd.rds"))
 saveRDS(params,    file.path(OUT_DIR, "ffa_params_pgpd.rds"))
 saveRDS(class_sum, file.path(OUT_DIR, "ffa_classification_summary.rds"))
+saveRDS(fit_log,   file.path(OUT_DIR, "ffa_fit_log.rds"))
 
 # ============================================================================
 # SUMMARY
@@ -233,6 +253,9 @@ summ <- quantiles %>%
                                                  site_no[curve_type == "mixture"])),
             .groups = "drop")
 message(paste(capture.output(print(summ)), collapse = "\n"))
+failed <- fit_log %>% filter(status %in% c("selection_failed", "fit_failed"))
+message(sprintf("\nFit attempts: %s", paste(names(table(fit_log$status)), table(fit_log$status), sep = " ", collapse = ", ")))
+if (nrow(failed) > 0) message(paste(capture.output(print(failed, n = Inf)), collapse = "\n"))
 message(sprintf("\nPeaks per fit (k): median %d, range %d-%d; threshold rule: %s",
                 as.integer(median(params$k)), min(params$k), max(params$k), THRESH_RULE))
 message(sprintf("\nShape xi (single sample): median %.3f, IQR %.3f to %.3f",
