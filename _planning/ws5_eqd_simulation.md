@@ -115,3 +115,23 @@ mixture results and examined before the bootstrap CIs are built.
 Script 7 per site and type, falling back to the interim rule only for pools
 under 20. Report how many fits use each, and compare return levels against
 the current outputs.
+
+## Applied in Script 7 (2026-12-16)
+
+EQD with L-moments now sets every fitting threshold. Candidates are the site's
+POT candidate threshold plus the 0–95% sample quantiles; there is no fallback
+rule. `FFA_THRESH_RULE=rate` reproduces the M1/AGU outputs exactly. The same
+2,777 fits are produced, and two runs give identical outputs (fixed seeds).
+
+- Peaks per fit: median 77 (types 58, single sample 139) vs 31 under the interim rule.
+- 648 of 2,777 fits (23%) chose the lowest candidate, i.e. all peaks in the pool.
+- Return levels (EQD / interim, median): types 1.00 at 100 yr and 500 yr;
+  single sample 1.05 and 1.09; mixture 1.02 and 1.06. The 500-yr IQRs are wide (0.84–1.53).
+- 2-yr quantiles are undefined (NA) for 155 curves vs 34, where EQD picks a
+  high threshold with fewer than ~0.7 exceedances per year.
+- **The mixture vs single-sample contrast shrinks.** Share of sites with
+  mixture ≥ single at 100 yr, interim → EQD: depth 0.81 → 0.57, fraction
+  0.88 → 0.65, combined 0.79 → 0.61. Median ratio at 500 yr: depth 1.60 → 1.24,
+  fraction 1.51 → 1.28, combined 1.27 → 1.12. Most of the change comes from the
+  single-sample fit, which the interim rule fitted to only the top ~31 of
+  several hundred peaks.

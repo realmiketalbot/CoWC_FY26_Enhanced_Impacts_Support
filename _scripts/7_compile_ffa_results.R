@@ -12,11 +12,17 @@
 # Return periods are ANNUAL (T = 1 / (1 - F)), not PoT recurrence intervals.
 #
 # M1 SCOPE (see _planning/agu2026_interim_plan.md):
-#   - Fitting threshold u: INTERIM rate-based rule (D-A), a stand-in for the
-#     EQD selection of Murphy et al. (2025). select_threshold_rate() keeps the
-#     k = min(n, max(MIN_TYPE_COUNT, n_years)) largest peaks, the closest
-#     analogue to the Yu et al. (2022) top-n sample used in the initial
-#     results. Recorded in the u_rule column so EQD can replace it.
+#   - Fitting threshold u: EQD selection (Murphy, Tawn & Varty 2025) with
+#     L-moment fits, per site x method x curve (select_threshold_eqd()).
+#     Candidates: the site's POT candidate threshold (Script 2b; below every
+#     peak, so all peaks are excesses there) plus the 0-95% sample quantiles
+#     of the peaks in 5% steps. A candidate needs MIN_TYPE_COUNT excesses;
+#     pools under MIN_TYPE_COUNT are not fitted (as before). No fallback rule.
+#     Bootstrap seeds are fixed per site x method x curve, so runs repeat.
+#     Chosen by the WS5 simulation study (_planning/ws5_eqd_simulation.md).
+#     FFA_THRESH_RULE=rate restores the M1 interim rule (D-A, AGU results):
+#     select_threshold_rate() keeps the k = min(n, max(MIN_TYPE_COUNT,
+#     n_years)) largest peaks. The rule is recorded in the u_rule column.
 #   - Fit pool: peaks with fit_eligible == TRUE (Scripts 6a/6b) in the site's
 #     QUALIFYING water years (Script 2b). lambda = exceedances / number of
 #     qualifying years (D-E).
@@ -59,11 +65,15 @@ source("functions.R")
 # ============================================================================
 N_WORKERS      <- max(1L, min(parallelly::availableCores() - 1L, 32L))
 MIN_TYPE_COUNT <- 20L     # minimum exceedances for any fit (D-B)
-THRESH_RATE    <- 1       # interim rule: about one exceedance per qualifying year
+THRESH_RULE    <- "eqd"   # "eqd" (default) or "rate" (M1 interim rule)
+THRESH_RATE    <- 1       # interim rule only: about one exceedance per qualifying year
+EQD_B <- 100L; EQD_M <- 500L; EQD_PROBS <- seq(0, 0.95, by = 0.05)   # Murphy et al. defaults
 
 # Sensitivity runs (_documentation/poster_sensitivity.R) override these
 # through environment variables; with none set, the defaults below apply.
+THRESH_RULE     <- Sys.getenv("FFA_THRESH_RULE", THRESH_RULE)
 THRESH_RATE     <- as.numeric(Sys.getenv("FFA_THRESH_RATE", THRESH_RATE))
+stopifnot(THRESH_RULE %in% c("eqd", "rate"))
 PEAKS_DEPTH_FILE      <- Sys.getenv("FFA_PEAKS_DEPTH_FILE", "_data/pot_peaks_classified_depth_thresh.rds")
 PEAKS_FRAC_FILE       <- Sys.getenv("FFA_PEAKS_FRAC_FILE", "_data/pot_peaks_classified_frac_thresh_3class.rds")
 PEAKS_FRAC_DEPTH_FILE <- Sys.getenv("FFA_PEAKS_FRAC_DEPTH_FILE", "_data/pot_peaks_classified_frac_depth_3class.rds")
@@ -117,8 +127,21 @@ run_site_method <- function(site, method_name, cfg, regulated) {
   pool    <- site_peaks %>% filter(fit_eligible, water_year %in% wys)
   floor_u <- site_peaks$candidate_threshold_cfs[1]
 
-  fit_one <- function(x) {
-    sel <- select_threshold_rate(x, n_years, floor_u, MIN_TYPE_COUNT, THRESH_RATE)
+  fit_one <- function(x, curve_name) {
+    x <- x[is.finite(x)]
+    sel <- if (THRESH_RULE == "rate") {
+      select_threshold_rate(x, n_years, floor_u, MIN_TYPE_COUNT, THRESH_RATE)
+    } else {
+      if (length(x) < MIN_TYPE_COUNT) return(NULL)
+      cand <- unname(quantile(x, EQD_PROBS))
+      if (is.finite(floor_u) && floor_u < min(x)) cand <- c(floor_u, cand)
+      # Fixed seed per site x method x curve: results repeat across runs and
+      # do not depend on worker scheduling.
+      key <- utf8ToInt(paste(site, method_name, curve_name))
+      set.seed(sum(key * seq_along(key)) %% .Machine$integer.max)
+      select_threshold_eqd(x, candidates = unique(cand), B = EQD_B, m = EQD_M,
+                           estimator = "lmom", min_count = MIN_TYPE_COUNT)
+    }
     if (is.null(sel)) return(NULL)
     f <- fit_pgpd(x, sel$u, n_years, min_n = MIN_TYPE_COUNT)
     if (is.null(f)) return(NULL)
@@ -127,11 +150,11 @@ run_site_method <- function(site, method_name, cfg, regulated) {
 
   fits <- list()
   for (typ in cfg$types) {
-    f <- fit_one(pool$peak_flow[as.character(pool[[label_col]]) == typ])
+    f <- fit_one(pool$peak_flow[as.character(pool[[label_col]]) == typ], typ)
     if (!is.null(f)) fits[[typ]] <- f
   }
   type_fits <- fits
-  f_ss <- fit_one(pool$peak_flow)
+  f_ss <- fit_one(pool$peak_flow, "single_sample")
   if (!is.null(f_ss)) fits[["single_sample"]] <- f_ss
 
   if (length(fits) == 0L)
@@ -181,9 +204,12 @@ quantiles <- gather("quantiles",  c("site_no", "method", "curve_type", "return_p
 params    <- gather("params",     c("site_no", "method", "curve_type"))
 class_sum <- gather("class_rows", c("site_no", "method", "flood_type"))
 
-run_config <- list(min_type_count = MIN_TYPE_COUNT, thresh_rate = THRESH_RATE,
+run_config <- list(min_type_count = MIN_TYPE_COUNT, thresh_rule = THRESH_RULE,
+                   thresh_rate = if (THRESH_RULE == "rate") THRESH_RATE else NA,
+                   eqd = if (THRESH_RULE == "eqd") list(B = EQD_B, m = EQD_M, probs = EQD_PROBS,
+                                                        estimator = "lmom", extra_candidate = "candidate_threshold_cfs") else NULL,
                    peaks_frac_file = PEAKS_FRAC_FILE,
-                   threshold_rule = "select_threshold_rate (interim, D-A)",
+                   threshold_rule = if (THRESH_RULE == "eqd") "select_threshold_eqd (L-moments; WS5)" else "select_threshold_rate (interim, D-A)",
                    qualifying_years = attr(readRDS("_data/site_qualifying_years.rds"), "selection_config"))
 for (nm in c("curves", "quantiles", "params")) {
   obj <- get(nm); attr(obj, "run_config") <- run_config; assign(nm, obj)
@@ -207,6 +233,8 @@ summ <- quantiles %>%
                                                  site_no[curve_type == "mixture"])),
             .groups = "drop")
 message(paste(capture.output(print(summ)), collapse = "\n"))
+message(sprintf("\nPeaks per fit (k): median %d, range %d-%d; threshold rule: %s",
+                as.integer(median(params$k)), min(params$k), max(params$k), THRESH_RULE))
 message(sprintf("\nShape xi (single sample): median %.3f, IQR %.3f to %.3f",
                 median(params$xi[params$curve_type == "single_sample"]),
                 quantile(params$xi[params$curve_type == "single_sample"], .25),
