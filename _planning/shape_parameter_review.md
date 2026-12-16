@@ -1,0 +1,120 @@
+# GPD shape parameter: should it be constrained? (supplemental review)
+
+Status: first pass 2026-12-16. Items marked **[verify]** come from abstracts or
+secondary sources and need the full text before they are cited.
+Motivation: `_planning/ws5_eqd_simulation.md` ("Follow-up checks").
+
+## The problem in our data
+
+Under EQD (L-moments), 466 of 2,777 fits have ξ > 0.5 (infinite variance) at
+105 sites; under the interim rule there were 311. Shape by flood type (median,
+IQR; three primary methods):
+
+| type | depth | fraction | combined |
+|---|---|---|---|
+| Rainfall | 0.32 (0.10–0.46) | 0.32 (0.12–0.47) | 0.32 (0.11–0.49) |
+| Snowmelt | −0.02 (−0.23–0.18) | −0.01 (−0.28–0.35) | −0.04 (−0.28–0.36) |
+| Mixed | −0.23 (−0.43–0.01) | 0.11 (−0.23–0.45) | −0.12 (−0.35–0.15) |
+| Single sample | 0.05 | 0.05 | 0.08 |
+
+The share of fits with ξ > 0.5 is 21–23% for Rainfall and 4–15% for Snowmelt.
+**The type contrast is strong and physically plausible:** snowmelt is limited
+by the snowpack, while convective rainfall is heavy-tailed (Smith et al.
+2018). It is also the signal the mixture approach relies on.
+
+## What the literature says
+
+**1. Type-specific shapes are the point of the method.** Yu et al. (2022, GRL)
+fit GPDs by L-moments per flood type and use "estimated shape parameters to
+reflect differences in tail behavior among different flood types" (Key
+Points). Their bootstrap over sample sizes 25–41 gave "very similar shape
+parameters" (SI Figs. S2–S5). They did not constrain ξ. Any constraint we add
+must not erase between-type differences.
+
+**2. Small-sample MLE/GPD shape estimates can be absurd; priors fix this.**
+- Martins & Stedinger (2000, WRR 36(3)) introduced generalized maximum likelihood
+  (GML) for the GEV: MLE plus a prior on the shape. The flood prior is a beta on
+  (−0.5, 0.5) with mean 0.10 and SD 0.122 **[verify]**.
+- Martins & Stedinger (2001, WRR 37(10):2551–2557, doi 10.1029/2001WR000367)
+  extend GML to the Poisson–GPD partial-duration model, i.e. our model. "MLE of
+  the GP shape parameter can result in absurd estimates in small samples...
+  resolved by addition of a prior distribution on the shape parameter."
+  With GML, POT matches AMS precision.
+- Coles & Dixon (1999, Extremes 2:5–23): a penalized likelihood that keeps ξ < 1
+  and favors smaller ξ. They frame it as making explicit what PWM/L-moments
+  assume implicitly **[verify penalty form]**.
+- Kjeldsen et al. (2023, UK national POT, in Zotero) use L-moments over MLE, citing
+  MLE non-convergence at small samples (Martins & Stedinger 2000).
+
+**3. L-moment/PWM GPD estimators are themselves limited at heavy tails.**
+PWM estimators are usually restricted to ξ < 0.5 (Diebolt et al. 2008, REVSTAT),
+and GPD estimation is generally poor for ξ > 0.5 (Chen, Ye & Zhao 2017,
+Technometrics) **[verify]**. Hosking & Wallis (1987, Technometrics 29:339–349)
+compare MLE, MOM and PWM for the GPD; the recommended ξ ranges need the full
+text **[verify]**. Implication: our ξ > 0.5 fits are where our estimator is least
+reliable, independent of any physical argument.
+
+**4. Regional information as a prior (the hydrologic standard).**
+- Bulletin 17B/17C weight the at-site LP3 skew (its shape) with a regional skew,
+  inversely to their precisions (Stedinger & Griffis 2008, in Zotero). This is
+  the U.S. precedent for regularizing shape with regional information.
+- Ribatet et al. (2007, SERRA) regional Bayesian POT/GPD for short records:
+  regional data form the prior, not a shared distribution, and outperform index
+  flood and at-site estimates **[verify shape treatment]**.
+- Smith's extreme-order-statistics regional model assumes one shape per region.
+  That is too restrictive for us: it would remove type differences.
+
+**5. Physical upper bounds in Colorado.** Paleoflood work (Jarrett 1990;
+Jarrett & Tomlinson 2000; Pruess, Wohl & Jarrett 1998) finds no evidence of
+rainfall floods much above bankfull above about 2,300 m in Colorado over about
+10,000 years. Rainfall floods dominate below about 2,300 m and snowmelt above.
+This supports light or bounded tails for high-elevation rainfall and Mixed
+types, and heavy tails for foothill and plains rainfall. It is a candidate
+prior covariate (elevation), and also a check on our results.
+
+**6. Caution about tails generally.** Klemeš (2000, Tall Tales I/II, in Zotero):
+the lower tail drives the extrapolated upper tail, and many models fit a
+moderate sample equally well. This argues for reporting ξ uncertainty, not
+for any particular constraint. Papalexiou & Koutsoyiannis (2013, WRR): record
+length strongly biases GEV shape estimates for rainfall extremes; after
+correcting, ξ varies in a narrow range **[verify values]**.
+
+## Options
+
+| | Option | Precedent | Keeps type contrast? | Cost / risk |
+|---|---|---|---|---|
+| A | Leave unconstrained; report ξ > 0.5 sites and their ξ uncertainty in the bootstrap | Yu 2022 | yes | 500-yr estimates unstable where ξ > 0.5; the estimator is least reliable there |
+| B | GML with the Martins–Stedinger prior, the same for all types | Martins & Stedinger 2000/2001 | **no**: pulls Rainfall (median 0.32) toward 0.10 | prior built from AMS GEV floods, not type-specific POT; needs MLE (EQD cost) |
+| C | GML with **type-specific** priors (e.g. centered on each type's regional median ξ, or regressed on elevation) | M&S 2001 + B17C regional skew + Ribatet 2007 | yes | prior estimated from our own data (empirical Bayes); must be done out of sample to avoid circularity |
+| D | Fixed cap (e.g. ξ ≤ 0.5) or the Coles–Dixon penalty | Coles & Dixon 1999 | partly | ad hoc cap; a penalty is less arbitrary but has no type structure |
+
+## Assessment (for discussion with Frances)
+
+- A is the minimum and is defensible for now, if ξ uncertainty is reported.
+- B conflicts with the project's premise (type-specific tails) and with the
+  external-motivation principle in practice: the prior was calibrated for a
+  different quantity (AMS GEV, all flood types).
+- C is the most principled. It is the POT/GPD analogue of B17C regional skew,
+  with types kept separate. Because the prior comes from our own data, it needs
+  leave-one-site-out estimation, like the α_s calibration in
+  `m2_literature_notes.md`.
+- Under every option, ξ uncertainty should feed into the bootstrap CIs.
+
+## To read in full (add to Zotero)
+
+Martins & Stedinger 2000 and 2001 (WRR); Coles & Dixon 1999 (Extremes);
+Hosking & Wallis 1987 (Technometrics); Ribatet et al. 2007 (SERRA);
+Papalexiou & Koutsoyiannis 2013 (WRR); Jarrett 1990 (Geomorphology);
+Villarini & Smith 2010 (WRR, eastern US GEV shapes); Bücher et al. 2021
+(Extremes, penalization toward a constant shape).
+
+## Sources found online (2026-12-16)
+
+- Martins & Stedinger 2001 abstract: https://zendy.io/title/10.1029/2000wr000009 ; https://earthref.org/ERR/64360
+- Prior parameters (secondary): https://arxiv.org/pdf/1907.04763
+- PWM limits for ξ ≥ 0.5: https://www.ine.pt/revstat/pdf/rs080103.pdf ; https://www.polyu.edu.hk/ama/staff/zhaoxq/Papers/Chen-Ye-Zhao-Technometrics2017.pdf
+- Coles & Dixon penalty (secondary): https://www.rdocumentation.org/packages/GLmom/versions/1.3.1/topics/mle.gev.CD ; https://link.springer.com/content/pdf/10.1007/s10687-020-00379-y.pdf
+- Ribatet et al. 2007: https://ar5iv.arxiv.org/html/0802.0433
+- Papalexiou & Koutsoyiannis 2013: https://www.itia.ntua.gr/en/docinfo/1306/
+- Jarrett, 2,300 m limit: https://pubs.usgs.gov/publication/70016235 ; https://www.engr.colostate.edu/%7Epierre/ce_old/Projects/Paperspdf/England%20et%20al-Geomorph2010.pdf
+- Villarini & Smith (eastern US): https://collaborate.princeton.edu/en/publications/flood-peak-distributions-for-the-eastern-united-states/
