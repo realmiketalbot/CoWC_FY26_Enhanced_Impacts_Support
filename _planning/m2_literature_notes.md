@@ -218,6 +218,32 @@ benchmark, leaving out one site at a time. L3 the benchmark becomes the standard
 
 **Still open:** C5, whether fewer Mixed-fittable sites are acceptable. Revisit under EQD.
 
+### α_s calibration, leaving out one benchmark site at a time (2026-12-16)
+
+Grid α_s = 0.15–0.60 in steps of 0.01, with α_r = 0.95. Each fold picks the α_s with the highest κ
+on two sites and is scored on the third.
+
+| Method | Pooled best α_s | Within 0.02 κ of best | α_s chosen per fold | Held-out agreement, chosen vs 0.31 |
+|---|---|---|---|---|
+| Rain fraction | 0.52 (κ 0.62) | 0.49–0.54 | 0.49, 0.52, 0.52 | 0.83/0.72/0.78 vs 0.77/0.67/0.72 |
+| Combined (R ≥ 5) | 0.52 (κ 0.66) | 0.49–0.54 | 0.52, 0.52, 0.52 | 0.83/0.81/0.78 vs 0.83/0.72/0.72 |
+
+**Candidate default α_s = 0.50.** It is stable across folds, and rounding to a physically
+interpretable value avoids fitting to the grid. It matches Huang et al. (2022), who call a peak
+snowmelt-driven when melt is ≥ 50% of the input. Network effect, with fittable-site counts under
+the interim rate rule:
+
+| Method, α_s | Benchmark agreement (κ) | Network share R/M/S | Sites fittable R/M/S |
+|---|---|---|---|
+| Fraction, 0.31 | 0.72 (0.53) | 0.57/0.19/0.24 | 210/157/166 |
+| **Fraction, 0.50** | 0.78 (0.61) | 0.57/0.14/0.29 | 210/**102**/184 |
+| Combined, 0.31 | 0.76 (0.59) | 0.61/0.13/0.26 | 212/91/177 |
+| **Combined, 0.50** | 0.79 (0.64) | 0.61/0.10/0.29 | 212/**54**/184 |
+
+With α_s = 0.50, the fraction and combined rules agree with the benchmark almost equally well
+(κ 0.61 vs 0.64). They differ mainly in how many sites keep a fittable Mixed class. Decide α_s
+together with C5.
+
 ## 5. Decisions this raises (from §1–2)
 
 | # | Decision | Options |
