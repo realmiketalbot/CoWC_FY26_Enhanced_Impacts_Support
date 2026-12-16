@@ -317,3 +317,26 @@ Benchmark (n = 107), all at α 0.8/0.2 and R ≥ 5 mm:
 
 The 7-day window agrees slightly better for all three methods, but the gap is a handful of peaks.
 Under the external-motivation principle, it is a result to report, not a reason to choose.
+
+**Decided (2026-12-16, user): 8-day window** (7 days before + peak day; Davenport et al. 2020,
+Yu et al. 2022) for all three methods. The 7-day window (Kampf & Lefsky 2016; Stein et al. 2020)
+and the adaptive window go in the sensitivity analysis.
+
+## 8. Research framing for M2+ (user draft, 2026-12-16)
+
+- **(a) Classification:** how do the three methods compare, and how sensitive are the results to
+  their thresholds? Uses the three primary methods, the per-method threshold grids, the
+  Hamshaw benchmark, and the Mixed vs Snowmelt analysis.
+- **(b) Antecedent window:** does the data support a dynamic window length based on catchment size
+  (5 + ln A), and how does it change the results? Compare it with the fixed 8-day (and 7-day)
+  window, using the benchmark and the FFA outcomes.
+- **(c) Frequency analysis:** EQD threshold selection (Murphy et al. 2025, gated on the WS5
+  simulation study), double-bootstrap uncertainty, and the mixture vs single-sample comparison.
+
+### Defaults (final)
+
+| Method | Window | Rule | Source |
+|---|---|---|---|
+| Depth threshold | 8 d | Rainfall R > 10, M < 5; Snowmelt M > 10, R < 5; Mixed R > 5, M > 5; else Unclassified | Davenport et al. (2020) |
+| Rain fraction | 8 d | Rainfall α ≥ 0.80; Mixed 0.20 ≤ α < 0.80; Snowmelt α < 0.20 | Kampf & Lefsky (2016) |
+| Combined | 8 d | As rain fraction, but Mixed also requires R ≥ 5 mm; band peaks below 5 mm go to the dominant source (α ≥ 0.5 → Rainfall) | Hamshaw et al. (2026) |
