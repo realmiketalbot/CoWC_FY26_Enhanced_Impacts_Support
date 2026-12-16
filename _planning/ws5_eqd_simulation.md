@@ -135,3 +135,29 @@ rule. `FFA_THRESH_RULE=rate` reproduces the M1/AGU outputs exactly. The same
   fraction 1.51 → 1.28, combined 1.27 → 1.12. Most of the change comes from the
   single-sample fit, which the interim rule fitted to only the top ~31 of
   several hundred peaks.
+
+## Follow-up checks (2026-12-16)
+
+**"L-moments are invalid" warning.** One curve: 09019500 (Colorado River near
+Granby, regulated, below Lake Granby), combined method, Mixed type, 23 peaks.
+The peaks are bimodal (7 at 1,980–2,520 cfs, 16 at 75–153 cfs; likely
+spills vs. base releases). lmomco rejects the sample, and `fit_pgpd()`
+returns NULL, so the curve is **silently dropped**. The site's combined
+mixture is then built from Rainfall and Snowmelt only, although 6 of its 7
+largest peaks are Mixed. This also happened under the interim rule.
+Open: log failed fits, and do not build a mixture when a type with ≥ 20
+peaks could not be fitted.
+
+**Very heavy tails.** Fits with ξ > 0.5 (infinite variance): 466 of 2,777 at 105
+sites under EQD, vs 311 under the interim rule. Their regulated share (0.69)
+matches the network's (0.68), so regulation is not the driver. Many are flashy
+Front Range, foothill and plains streams and arroyos.
+
+**Lowest-candidate picks.** The 648 fits where EQD took the lowest candidate
+are the heavy-tailed series. Their median ξ is 0.38 under EQD and was
+already 0.26 under the interim rule with only the top 31 peaks; for other fits
+it is 0.02. 32% of them have ξ > 0.5, against 12% of the other fits. Of the 248
+fits that newly exceed ξ = 0.5 under EQD, 44% are lowest-candidate picks.
+So EQD's low picks fall mostly on series that already look heavy-tailed.
+Open: whether to constrain the shape (e.g. a prior or penalty, as in
+Martins & Stedinger 2000, or a regional shape) before the bootstrap CIs.
