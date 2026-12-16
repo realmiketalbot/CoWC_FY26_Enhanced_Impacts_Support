@@ -291,3 +291,29 @@ The benchmark-tuned rule still scores highest, as expected of a rule tuned on th
 whole, Kampf & Lefsky's published 7-day rule comes within κ ≈ 0.07 of it, and it keeps more
 Mixed-fittable sites (124 vs 102). Kampf & Lefsky is also the method's existing citation, from the
 Colorado Front Range, and Hamshaw's Upper Colorado experts used the same 80% figure.
+
+## 7. Decisions after the audit (2026-12-16, user)
+
+- **Rain fraction default: α_r = 0.80, α_s = 0.20** (Kampf & Lefsky 2016; Hamshaw et al. 2026's
+  80%). This supersedes §4's 0.95/0.50, which move to the sensitivity grid along with 0.99 and ⅓.
+- **The adaptive window (5 + ln A) is not a default.** It has no published precedent, so it is
+  presented as a candidate improvement and tested in the sensitivity analysis.
+- **All three methods share one fixed window.** That way differences between methods reflect the
+  rules, not the windows (key question Q2).
+
+### Window: 7 or 8 days?
+
+The sources count windows differently. Davenport et al. (2020): "an 8‐day response window … begins
+7 days before the streamflow peak and ends on the day of the streamflow peak." Yu et al. (2022)
+adopt it. Kampf & Lefsky (2016): "7 day periods leading up to and including the day of peak flow."
+Stein et al. (2020) also use 7 d. **The two differ by one day before the peak.**
+
+Benchmark (n = 107), all at α 0.8/0.2 and R ≥ 5 mm:
+
+| Window | Depth agree | Fraction agree (κ) | Combined agree (κ) | Depth Unclassified (network) | Mixed fittable D/F/C |
+|---|---|---|---|---|---|
+| 7 d (6 before + peak) | 0.52 | 0.71 (0.54) | 0.74 (0.57) | 46% | 56/124/40 |
+| 8 d (7 before + peak) | 0.47 | 0.65 (0.45) | 0.71 (0.52) | 43% | 77/133/47 |
+
+The 7-day window agrees slightly better for all three methods, but the gap is a handful of peaks.
+Under the external-motivation principle, it is a result to report, not a reason to choose.
