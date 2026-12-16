@@ -5,7 +5,7 @@
 #           classification methods (milestone M1)
 # ============================================================================
 # For every site x method (depth_thresh, frac_thresh_3class,
-# frac_thresh_2class), fits:
+# frac_depth_3class, and the derived frac_thresh_2class diagnostic), fits:
 #   - a Poisson–GPD per flood type (Proposal Eq. 1.3–1.4),
 #   - their mixture, F_mix = prod_i F_i (Eq. 1.5), when >= 2 types are fitted,
 #   - a single-sample Poisson–GPD to all eligible peaks regardless of type.
@@ -29,6 +29,7 @@
 # INPUTS:
 #   _data/pot_peaks_classified_depth_thresh.rds        (Script 6a)
 #   _data/pot_peaks_classified_frac_thresh_3class.rds  (Script 6b)
+#   _data/pot_peaks_classified_frac_depth_3class.rds   (Script 6c)
 #   _data/site_qualifying_years.rds                    (Script 2b)
 #   _data/site_metadata.rds                            (Script 0)
 #   functions.R
@@ -63,7 +64,9 @@ THRESH_RATE    <- 1       # interim rule: about one exceedance per qualifying ye
 # Sensitivity runs (_documentation/poster_sensitivity.R) override these
 # through environment variables; with none set, the defaults below apply.
 THRESH_RATE     <- as.numeric(Sys.getenv("FFA_THRESH_RATE", THRESH_RATE))
-PEAKS_FRAC_FILE <- Sys.getenv("FFA_PEAKS_FRAC_FILE", "_data/pot_peaks_classified_frac_thresh_3class.rds")
+PEAKS_DEPTH_FILE      <- Sys.getenv("FFA_PEAKS_DEPTH_FILE", "_data/pot_peaks_classified_depth_thresh.rds")
+PEAKS_FRAC_FILE       <- Sys.getenv("FFA_PEAKS_FRAC_FILE", "_data/pot_peaks_classified_frac_thresh_3class.rds")
+PEAKS_FRAC_DEPTH_FILE <- Sys.getenv("FFA_PEAKS_FRAC_DEPTH_FILE", "_data/pot_peaks_classified_frac_depth_3class.rds")
 OUT_DIR         <- Sys.getenv("FFA_OUT_DIR", "_data")
 
 RI_GRID  <- c(2, 5, 10, 25, 50, 100, 200, 500)
@@ -73,8 +76,9 @@ RI_DENSE <- c(seq(1.1, 2, 0.1), seq(2.5, 10, 0.5), seq(11, 500, 1))
 # LOAD DATA
 # ============================================================================
 message("Loading inputs...")
-peaks_dav  <- readRDS("_data/pot_peaks_classified_depth_thresh.rds")
-peaks_frac <- readRDS(PEAKS_FRAC_FILE)
+peaks_dav   <- readRDS(PEAKS_DEPTH_FILE)
+peaks_frac  <- readRDS(PEAKS_FRAC_FILE)
+peaks_combo <- readRDS(PEAKS_FRAC_DEPTH_FILE)
 meta       <- readRDS("_data/site_metadata.rds") %>% select(site_no, regulated)
 qual       <- readRDS("_data/site_qualifying_years.rds") %>% filter(selected, qualifies)
 
@@ -83,10 +87,11 @@ qual_years <- split(qual$water_year, qual$site_no)
 methods <- list(
   depth_thresh       = list(peaks = peaks_dav,  types = c("rainfall", "snowmelt", "rain_on_snow"), remap = NULL),
   frac_thresh_3class = list(peaks = peaks_frac, types = c("rainfall", "snowmelt", "rain_on_snow"), remap = NULL),
+  frac_depth_3class  = list(peaks = peaks_combo, types = c("rainfall", "snowmelt", "rain_on_snow"), remap = NULL),
   frac_thresh_2class = list(peaks = peaks_frac, types = c("rainfall", "snow_influenced"),           remap = remap_2class)
 )
 
-all_sites <- sort(intersect(unique(c(peaks_dav$site_no, peaks_frac$site_no)), names(qual_years)))
+all_sites <- sort(intersect(unique(c(peaks_dav$site_no, peaks_frac$site_no, peaks_combo$site_no)), names(qual_years)))
 message(sprintf("%d sites x %d methods", length(all_sites), length(methods)))
 
 # ============================================================================

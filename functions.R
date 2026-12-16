@@ -137,6 +137,67 @@ water_year <- function(d) {
   ifelse(mo >= 10L, yr + 1L, yr)
 }
 
+## Antecedent-window features shared by the rain-fraction (Script 6b) and
+## combined (Script 6c) classifications, so both use one window and one
+## eligibility rule.
+##   accum       : Script 5 accum curves (site_no, peak_id, lookback_day,
+##                 rain_mm_day, melt_mm_day, n_days_data); lookback_day 1 is
+##                 the peak day
+##   peaks       : one row per peak, with search_radius
+##   window_days : integer (window ends on the peak day), or "adaptive" for
+##                 each site's search_radius
+## Returns peaks with short_window, total_rain_flux, total_melt_flux,
+## total_flux, n_days_window, rain_frac = R / (R + M) (NA when R + M = 0),
+## regulated, data_sufficient, flux_sufficient, fit_eligible and water_year.
+antecedent_window_features <- function(accum, peaks, meta, window_days,
+                                       min_days_frac = 0.90,
+                                       noise_floor_mm = 0.1) {
+  stopifnot(identical(window_days, "adaptive") ||
+              (is.numeric(window_days) && window_days >= 1))
+  peaks <- dplyr::mutate(peaks, short_window = if (identical(window_days, "adaptive"))
+    as.integer(search_radius) else as.integer(window_days))
+
+  # n_days_window counts window days with WLDAS data. (Through AGU 2026,
+  # Script 6b checked n_days_data, which counts days over the whole 60-day
+  # curve and so almost never failed.)
+  feat <- accum |>
+    dplyr::inner_join(dplyr::select(peaks, site_no, peak_id, short_window),
+                      by = c("site_no", "peak_id")) |>
+    dplyr::filter(lookback_day <= short_window) |>
+    dplyr::group_by(site_no, peak_id) |>
+    dplyr::summarise(
+      total_rain_flux = sum(rain_mm_day, na.rm = TRUE),
+      total_melt_flux = sum(melt_mm_day, na.rm = TRUE),
+      total_flux      = total_rain_flux + total_melt_flux,
+      n_days_window   = sum(!is.na(rain_mm_day) & !is.na(melt_mm_day)),
+      n_days_data     = dplyr::first(n_days_data),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(rain_frac = dplyr::if_else(total_flux > 0,
+                                             total_rain_flux / total_flux,
+                                             NA_real_))
+
+  peaks |>
+    dplyr::left_join(feat, by = c("site_no", "peak_id")) |>
+    dplyr::left_join(dplyr::select(meta, site_no, regulated), by = "site_no") |>
+    dplyr::mutate(
+      data_sufficient = dplyr::coalesce(
+        n_days_window >= ceiling(short_window * min_days_frac), FALSE),
+      flux_sufficient = dplyr::coalesce(total_flux >= noise_floor_mm, FALSE),
+      fit_eligible    = data_sufficient & !is.na(rain_frac) & flux_sufficient,
+      water_year      = water_year(peak_date)
+    )
+}
+
+## Env-var override used by the classification scripts' sensitivity runs:
+## unset returns default; numeric strings become numbers.
+env_value <- function(name, default) {
+  v <- Sys.getenv(name, "")
+  if (v == "") return(default)
+  num <- suppressWarnings(as.numeric(v))
+  if (is.na(num)) v else num
+}
+
 ## Mann-Kendall trend test + Theil-Sen slope, NA-safe (drops NA before
 ## testing; returns NA fields rather than erroring if a test fails or too
 ## few points remain). Callers apply their own eligibility threshold to

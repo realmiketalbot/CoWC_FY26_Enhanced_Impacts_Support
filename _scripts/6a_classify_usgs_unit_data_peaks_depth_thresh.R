@@ -31,7 +31,16 @@
 # excludes the same data-insufficient peaks the per-type pools exclude.
 #
 # Thresholds live in CLASS_CONFIG and are written to the output as the
-# "class_config" attribute, so sensitivity runs can be told apart.
+# "class_config" attribute, so sensitivity runs can be told apart. The
+# 8-day window is shared by all three M2 methods (Scripts 6a, 6b, 6c).
+#
+# Overrides for sensitivity runs (environment variables; unset = default):
+#   CLASS_WINDOW_DAYS     integer or "adaptive" (each site's search_radius =
+#                         ceiling(5 + ln A) days; the candidate improvement
+#                         tested in M2)
+#   CLASS_DEPTH_HIGH_MM   thresh_rain_high and thresh_melt_high
+#   CLASS_DEPTH_LOW_MM    thresh_rain_low and thresh_melt_low
+#   CLASS_OUT_DIR         output directory (default _data)
 #
 # INPUTS:
 #   - _data/accum_curves_60d.rds  : daily rain/melt per peak (Script 5)
@@ -57,17 +66,22 @@ source("functions.R")
 accum_file   <- "_data/accum_curves_60d.rds"
 peaks_file   <- "_data/pot_peaks_all.rds"
 meta_file    <- "_data/site_metadata.rds"
-output_file  <- "_data/pot_peaks_classified_depth_thresh.rds"
 
-# Davenport et al. (2020) thresholds (mm over 8-day window). Defaults
-# reproduce the initial results; change them here for sensitivity runs.
+OUT_DIR     <- env_value("CLASS_OUT_DIR", "_data")
+output_file <- file.path(OUT_DIR, "pot_peaks_classified_depth_thresh.rds")
+dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
+
+# Davenport et al. (2020) thresholds (mm over an 8-day window: 7 days before
+# the peak plus the peak day). The defaults are the published values.
 CLASS_CONFIG <- list(
-  antecedent_days  =  8,   # lookback_day 1 (peak day) through 8
-  thresh_rain_high = 10,
-  thresh_rain_low  =  5,
-  thresh_melt_high = 10,
-  thresh_melt_low  =  5
+  antecedent_days  = env_value("CLASS_WINDOW_DAYS", 8),   # or "adaptive"
+  thresh_rain_high = env_value("CLASS_DEPTH_HIGH_MM", 10),
+  thresh_rain_low  = env_value("CLASS_DEPTH_LOW_MM", 5),
+  thresh_melt_high = env_value("CLASS_DEPTH_HIGH_MM", 10),
+  thresh_melt_low  = env_value("CLASS_DEPTH_LOW_MM", 5)
 )
+stopifnot(identical(CLASS_CONFIG$antecedent_days, "adaptive") ||
+            (is.numeric(CLASS_CONFIG$antecedent_days) && CLASS_CONFIG$antecedent_days >= 1))
 
 ANTECEDENT_DAYS  <- CLASS_CONFIG$antecedent_days
 THRESH_RAIN_HIGH <- CLASS_CONFIG$thresh_rain_high
@@ -91,7 +105,10 @@ if (!"candidate_threshold_cfs" %in% names(peaks)) {
 
 # Deduplicate to one row per peak (pot_peaks_all is one row per peak-window day)
 peaks <- peaks %>%
-  distinct(site_no, peak_id, peak_date, peak_flow, candidate_threshold_cfs)
+  distinct(site_no, peak_id, peak_date, peak_flow, candidate_threshold_cfs,
+           search_radius) %>%
+  mutate(short_window = if (identical(ANTECEDENT_DAYS, "adaptive"))
+    as.integer(search_radius) else as.integer(ANTECEDENT_DAYS))
 
 message(sprintf("Peaks: %d across %d sites",
                 nrow(peaks), n_distinct(peaks$site_no)))
@@ -100,22 +117,28 @@ message(sprintf("Accum curve rows: %d", nrow(accum)))
 # ============================================================================
 # COMPUTE 8-DAY WINDOW TOTALS
 # ============================================================================
-message("\nComputing Davenport 8-day antecedent window totals...")
+message(sprintf("\nComputing antecedent window totals (%s)...",
+                if (identical(ANTECEDENT_DAYS, "adaptive")) "adaptive window"
+                else sprintf("%d days ending on the peak day", ANTECEDENT_DAYS)))
 
 window_totals <- accum %>%
-  filter(lookback_day <= ANTECEDENT_DAYS) %>%
+  inner_join(peaks %>% select(site_no, peak_id, short_window),
+             by = c("site_no", "peak_id")) %>%
+  filter(lookback_day <= short_window) %>%
   group_by(site_no, peak_id) %>%
   summarise(
     total_rain_mm = sum(rain_mm_day, na.rm = TRUE),
     total_melt_mm = sum(melt_mm_day, na.rm = TRUE),
     n_days_wldas  = sum(!is.na(rain_mm_day)),
+    short_window  = first(short_window),
     .groups = "drop"
   ) %>%
-  mutate(complete_window = n_days_wldas == ANTECEDENT_DAYS)
+  mutate(complete_window = n_days_wldas == short_window) %>%
+  select(-short_window)
 
 n_incomplete <- sum(!window_totals$complete_window)
 if (n_incomplete > 0) {
-  message(sprintf("  Warning: %d peaks have incomplete 8-day windows and will be unclassified",
+  message(sprintf("  Warning: %d peaks have incomplete windows and will be unclassified",
                   n_incomplete))
 }
 
