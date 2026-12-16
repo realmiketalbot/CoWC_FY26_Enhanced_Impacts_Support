@@ -256,3 +256,38 @@ together with C5.
 
 A fixed α_s (L2) also changes `mixed_vs_snowmelt_plan.md`. Mixed and Snowmelt would no longer be
 equal in size by construction, and the permutation tests (A2/A3) stay as planned.
+
+## 6. Source audit of default thresholds (2026-12-16)
+
+Principle (user, 2026-12-16): defaults need external motivation, meaning a published rule. Values
+tuned on our data, or kept only for continuity, go to the sensitivity grid.
+
+| Default | Value | Source | Status |
+|---|---|---|---|
+| Candidate POT threshold | Median daily max | Yu et al. (2022) | ✓ |
+| Peak independence | θ = 5 + ln(A mi²), 75% recession | USWRC (1976); Lang et al. (1999) | ✓ |
+| `MIN_TYPE_COUNT` | 20 | Yu et al. (2022): "If the number of a particular type is less than 20, it is neglected" | ✓ |
+| Interim FFA threshold | k = max(20, n years) | Yu et al. (2022) selection rule. EQD replaces it (Murphy et al. 2025). | ✓ (interim) |
+| Depth method | 8 d; 5/10 mm | Davenport et al. (2020); Yu et al. (2022) | ✓ |
+| Combined depth gate | R ≥ 5 mm | Hamshaw et al. (2026), 5–10 mm; Davenport 5 mm | ✓ |
+| **α_r (fraction)** | 0.95 (agreed earlier today) | **None: taken from the benchmark quartile** | ✗ belongs in the sensitivity grid |
+| **α_s (fraction)** | 0.50 (agreed earlier today) | Huang et al. (2022). **But in Huang, 0.5 separates snowmelt- from rainfall-driven floods; their Mixed (ROS) class is defined separately with SWE.** Using it as the Mixed/Snowmelt boundary repurposes it. | Weak |
+| **Fraction window** | Adaptive, 5 + ln A d | Reuses the independence time θ. No published antecedent-window source. | ✗ |
+| Noise floor; WLDAS completeness | 0.1 mm; 90% of window days | Data-quality guards, not classification thresholds | State as data QC |
+| Station screen | May–Sep ≥ 90% observed, ≥ 95% approved, ≥ 20 yr | Data-quality design (D-E) | State as data QC |
+
+### Published packages taken whole (benchmark n = 107; fittable counts under the interim rule)
+
+| Rule | κ | Mixed recall / precision | Network share R/M/S | Mixed fittable |
+|---|---|---|---|---|
+| **Kampf & Lefsky (2016) as published: 7 d, Rainfall α ≥ 0.8, Snowmelt α < 0.2** | 0.54 | 0.50 / 0.38 | 0.64/0.15/0.21 | 124 |
+| Same, adaptive window | 0.44 | 0.45 / 0.29 | 0.64/0.17/0.20 | 142 |
+| **Kampf & Lefsky + Hamshaw R ≥ 5 mm, 7 d** | 0.57 | 0.45 / 0.56 | 0.67/0.07/0.26 | 40 |
+| Same, adaptive window | 0.49 | 0.45 / 0.34 | 0.66/0.10/0.24 | 65 |
+| α_r 0.99 ("negligible snowmelt") / α_s 0.5, adaptive | 0.51 | 0.59 / 0.38 | 0.52/0.19/0.29 | 151 |
+| α_r 0.95 / α_s 0.5, adaptive (benchmark-tuned) | 0.61 | 0.55 / 0.48 | 0.57/0.14/0.29 | 102 |
+
+The benchmark-tuned rule still scores highest, as expected of a rule tuned on the benchmark. Taken
+whole, Kampf & Lefsky's published 7-day rule comes within κ ≈ 0.07 of it, and it keeps more
+Mixed-fittable sites (124 vs 102). Kampf & Lefsky is also the method's existing citation, from the
+Colorado Front Range, and Hamshaw's Upper Colorado experts used the same 80% figure.
