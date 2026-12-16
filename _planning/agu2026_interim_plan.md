@@ -25,7 +25,20 @@
 > **QR code (done 2026-11-19):** the AGU app is deployed as separate Connect Cloud content; new
 > short link https://col.st/qnh4k and QR code on the poster. https://col.st/wr18c still points to the
 > live (pre-M1) dashboard.
-> **Next:** choose poster panels, update `report_figures.R` to read `ffa_*_pgpd.rds`, then Phase A.
+> **M1 closed (2026-12-16).** The poster was presented at AGU (7–11 Dec 2026). Both repos are tagged
+> `agu2026-m1`: Support at the poster-figure state, and App at the final deploy of 2026-12-03, which
+> added the Method Agreement and Threshold Sensitivity tabs. Shipped: Phases 0, U, F, and A (A1–A6 and
+> A8; Trends hidden, preliminary banner, Beguería text). From the S items, S3 and S4 appear on the poster
+> as the "Threshold sensitivity" panel; S1 (dispersion) was computed but left off.
+> **Slipped (carry into M2):**
+> - `_documentation/report_figures.R` still reads the retired `ffa_*_{gpd,lp3}.rds` files (removed in
+>   `7176c82`) and the `in_type_sample` flag (line ~903). It won't run until it is ported to `_pgpd`.
+> - The README still describes GPD/LP3, top-*n*, `pot_threshold_cfs` and the Livneh 1.6092 constant (WS6).
+> - The `.gitignore` merge-conflict markers (§8) are still there.
+> - Neither branch is merged into `main`. Per D-D, App `main` stays the frozen pre-M1 dashboard.
+> **Next:** the poster's "Next steps" set the post-AGU order. First, "Are mixed and snowmelt distinct
+> populations?" (`_planning/mixed_vs_snowmelt_plan.md`; needs no EQD). In parallel, collect Murphy et
+> al. (2025) for M2 (WS5 → WS3.4).
 
 ## 1. The stopping point
 
