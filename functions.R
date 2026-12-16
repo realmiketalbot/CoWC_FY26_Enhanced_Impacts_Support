@@ -44,6 +44,98 @@ select_threshold_rate <- function(x, n_years, floor_u, min_count = 20L, rate = 1
   list(u = u, k = sum(x > u), rule = sprintf("rate_%g_per_yr", rate))
 }
 
+## ── EQD threshold selection (Murphy, Tawn & Varty 2025, Technometrics) ─────
+##
+## For each candidate u: draw B bootstrap resamples of the excesses x - u,
+## fit a GPD (lower bound 0) to each, and take the mean absolute difference
+## between model and sample quantiles at p_j = j / (m + 1), j = 1..m (sample
+## quantiles by linear interpolation, R type 7). The EQD d_E(u) is the mean
+## over the B resamples. The selected u minimizes d_E(u). Defaults follow
+## the paper: B = 100, m = 500, candidates at the 0-95% sample quantiles in
+## 5% steps. Candidates with fewer than min_count excesses are skipped.
+##
+## estimator = "lmom" (the proposal's choice; validated by the WS5 simulation
+## study) or "mle" (the paper's choice). Bootstrap resamples are drawn in the
+## same order as the authors' reference code, so with estimator = "mle" and
+## the same seed the two implementations see identical resamples.
+## Implemented from the paper; the reference code
+## (github.com/conor-murphy4/automated_threshold_selection) carries no
+## license and is used only for validation.
+
+## GPD (lower bound 0) fitted to excesses y. Returns c(sigma, xi) in the
+## Coles (2001) convention, or c(NA, NA) when the fit is invalid.
+## "lmom": closed form for a known lower bound (Hosking & Wallis 1987):
+##   xi = 2 - l1 / l2,  sigma = l1 * (l1 / l2 - 1); identical to
+##   lmomco::pargpa(lmoms(y), xi = 0) (checked in test_eqd.R), but fast.
+## "mle": Nelder-Mead on the GPD log-likelihood from two starts, keeping the
+##   better: the L-moment estimate (with sigma raised, if needed, so the
+##   upper endpoint lies above max(y); otherwise the start sits in the flat
+##   penalty region and Nelder-Mead never moves) and the reference code's
+##   start c(mean(y), 0.1).
+gpd_fit_excess <- function(y, estimator = c("lmom", "mle")) {
+  estimator <- match.arg(estimator)
+  n <- length(y)
+  if (n < 3) return(c(NA_real_, NA_real_))
+  ys <- sort(y)
+  b0 <- mean(ys)
+  b1 <- sum((seq_len(n) - 1) / (n - 1) * ys) / n
+  l1 <- b0; l2 <- 2 * b1 - b0
+  start <- if (l2 > 0 && l1 / l2 > 1) c(l1 * (l1 / l2 - 1), 2 - l1 / l2) else c(NA_real_, NA_real_)
+  if (estimator == "lmom") return(start)
+  nll <- function(par) {
+    s <- par[1]; xi <- par[2]
+    if (s <= 0) return(1e10)
+    if (abs(xi) < 1e-8) return(n * log(s) + sum(y) / s)
+    z <- 1 + xi * y / s
+    if (any(z <= 0)) return(1e10)
+    n * log(s) + (1 + 1 / xi) * sum(log(z))
+  }
+  starts <- list(c(mean(y), 0.1))
+  if (!anyNA(start)) {
+    if (start[2] < 0) start[1] <- max(start[1], -start[2] * max(y) * 1.01)
+    starts <- c(list(start), starts)
+  }
+  fits <- lapply(starts, function(s) tryCatch(optim(s, nll), error = function(e) NULL))
+  fits <- Filter(function(f) !is.null(f) && f$convergence == 0 && f$value < 1e9, fits)
+  if (length(fits) == 0) return(c(NA_real_, NA_real_))
+  fits[[which.min(vapply(fits, `[[`, numeric(1), "value"))]]$par
+}
+
+## GPD quantile function (lower bound 0), Coles convention.
+gpd_q <- function(p, sigma, xi) {
+  if (abs(xi) < 1e-10) -sigma * log(1 - p) else sigma / xi * ((1 - p)^(-xi) - 1)
+}
+
+## EQD selection over candidate thresholds for the sample x.
+## Returns list(u, k = number of excesses at u, rule, candidates, n_exc, d),
+## or NULL when no candidate has min_count excesses.
+select_threshold_eqd <- function(x, candidates = NULL, probs = seq(0, 0.95, by = 0.05),
+                                 B = 100L, m = 500L, estimator = c("lmom", "mle"),
+                                 min_count = 20L) {
+  estimator <- match.arg(estimator)
+  x <- x[is.finite(x)]
+  if (is.null(candidates)) candidates <- unname(quantile(x, probs))
+  p <- seq_len(m) / (m + 1)
+  n_exc <- vapply(candidates, function(u) sum(x > u), integer(1))
+  d <- rep(NA_real_, length(candidates))
+  for (i in seq_along(candidates)) {
+    if (n_exc[i] < min_count) next
+    excess <- x[x > candidates[i]] - candidates[i]
+    dist <- numeric(B)
+    for (j in seq_len(B)) {
+      X <- sample(excess, n_exc[i], replace = TRUE)
+      par <- gpd_fit_excess(X, estimator)
+      dist[j] <- if (anyNA(par) || par[1] <= 0) NA_real_ else
+        mean(abs(quantile(X, probs = p, names = FALSE) - gpd_q(p, par[1], par[2])))
+    }
+    d[i] <- mean(dist, na.rm = TRUE)
+  }
+  if (all(is.na(d))) return(NULL)
+  best <- which.min(d)
+  list(u = candidates[best], k = n_exc[best], rule = paste0("eqd_", estimator),
+       candidates = candidates, n_exc = n_exc, d = d)
+}
+
 ## Fit the Poisson–GPD to the peaks x above u, over n_years qualifying years.
 fit_pgpd <- function(x, u, n_years, min_n = 20L) {
   y <- x[is.finite(x) & x > u] - u
