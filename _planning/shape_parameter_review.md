@@ -1,6 +1,8 @@
 # GPD shape parameter: should it be constrained? (supplemental review)
 
-Status: first pass 2026-12-16. Items marked **[verify]** come from abstracts or
+Status: first pass 2026-12-16. **Decision (2026-12-16): proceed unconstrained
+(option A) for now; ξ uncertainty goes into the bootstrap CIs. Revisit after
+reading the priors literature and discussing with Frances.** Items marked **[verify]** come from abstracts or
 secondary sources and need the full text before they are cited.
 Motivation: `_planning/ws5_eqd_simulation.md` ("Follow-up checks").
 
