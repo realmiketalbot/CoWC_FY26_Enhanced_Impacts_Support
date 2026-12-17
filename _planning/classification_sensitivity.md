@@ -353,3 +353,46 @@ so the 0.80/0.20 thresholds would need re-justifying.
 (3) a decision on Mixed: with asymmetric windows, "mixed" means "rain this week on
 top of weeks of melt", which is closer to the physical rain-on-snow definition but
 differs from Davenport et al. and Hamshaw et al.
+
+### Literature check: type-specific windows (2026-12-16)
+
+Principle (user): the external-source rule applies to *arbitrary* choices. A
+data-informed choice (T1) is legitimate; if no precedent exists, this is a
+contribution to publish. First pass: Zotero full texts (Stein 2020, Merz & Blöschl
+2003, Berghuijs 2016/2019, Keller 2018, Jiang 2022 ×2) plus web search.
+
+**No study found that uses, or derives from data, different antecedent windows for
+rain- and melt-driven floods.** Published windows are single and shared by all types:
+
+| Window | Source |
+|---|---|
+| 1 d and 3 d rain/melt indicators | Merz & Blöschl (2003) |
+| 3 d | Collins et al. (2014) for rain (via Stein 2020); Froidevaux et al. (2015), alpine |
+| 4 d | Waylen & Woo (1982) |
+| 7 d | Berghuijs et al. (2016) ("3 to 10 days yielded comparable results"); Stein et al. (2020); Kampf & Lefsky (2016); Bai et al. (2026, GRL) |
+| 8 d | Davenport et al. (2020); Yu et al. (2022) |
+| 5–7 d (manual review) | Hamshaw et al. benchmark |
+| 7 d recent + 8–180 d antecedent (attribution, not typing) | Jiang et al. (2022, HESS) |
+
+**Conceptual support for a longer melt window, never put into practice:**
+- Merz & Blöschl (2003, §3.5): "Snowmelt usually occurs over a period of one or two
+  weeks in sequence, saturating the soils, continuously raising the flows and
+  finally causing a flood." Also (§6): antecedent soil moisture "as controlled by
+  weekly or bi-weekly snowmelt".
+- Stein et al. (2020, §4.1): "Snowmelt and rain-on-snow floods can lead to a slow
+  reaction of the catchment … Therefore, 3 days might be too short to recognize
+  the influence of snowmelt on flood generation." They chose one 7-day window "to
+  cover multi-day rain or snowmelt events even in large catchments", checked only
+  against catchment area (their Fig. S4), not against type.
+- Collins et al. (2014), per Tarasova et al. (2019): "snowmelt occurrence within
+  2 weeks prior to the event" — a qualitative snowmelt-only criterion, the
+  closest precedent found. (Not read directly.)
+- Tarasova et al. (2019) review: no study with type-specific accumulation windows;
+  "fast response to flash and short rain and slower response to long rain and
+  snowmelt floods" (Sikorska et al. 2015 context).
+
+**Gap:** the asymmetry is recognized conceptually (Merz & Blöschl; Stein et al.) but
+no classification uses it, and none derives window lengths from the input–peak
+relationship by type. T1 would be the first data-derived basis. Still to read for
+completeness: Collins et al. (2014); Sikorska et al. (2015); Froidevaux et al. (2015);
+Tarasova et al. (2020, WRR); Bai et al. (2026, GRL).
