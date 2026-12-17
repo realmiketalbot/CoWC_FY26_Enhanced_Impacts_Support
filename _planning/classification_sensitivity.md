@@ -264,3 +264,30 @@ rescaled version of it) is supported, because no area class needs more than
 ~3 days to capture the storm. If anything, the benchmark hints that large basins
 prefer *shorter* windows, which is worth one more look only if it holds outside
 the Upper Colorado.
+
+## Open directions (user, 2026-12-16)
+
+1. **Melt threshold scaled by snow-covered or melting area (explore).** Hypothesis:
+   basin-mean melt is diluted by the snow-free part of the basin, so a fixed mm
+   threshold is stricter at low and large basins. Physical normalization, with no
+   tuned parameter: melt depth over the melting area = basin-mean melt / melting
+   fraction.
+   - Data: Script 4 already writes `qsm_flux_wet_frac` (share of cells melting
+     > 1 mm/d) and `qsm_flux_max` to the WLDAS daily parquet files. These live on
+     `/davenport-scratch` (not mounted locally). Script 5 would need to carry them into
+     `accum_curves_60d.rds`. No SWE-cover fraction is extracted. Adding one
+     (cells with SWE > 0) would need a Script 4 re-run.
+   - Feasibility check (old end-member set, `_diagnostics/threshold_calibration/endmember_peaks.rds`,
+     496 melt end-members, 8 d): median basin-mean melt rises with elevation quartile
+     (10 → 27 mm). Normalized by the mean daily melting fraction (median 0.19), it is
+     flat (105–126 mm). The normalization removes the elevation gradient.
+   - Open issue: Davenport's 10 mm is a basin-mean threshold. On a normalized
+     scale every melt end-member passes it, so a normalized melt threshold needs its own
+     published source, or the rule must be recast (e.g. normalize rain by its own
+     wetted fraction too). Note that the rain fraction α is already a ratio of
+     basin-mean volumes, so the fraction and combined methods are less exposed to this.
+2. **Peaks with no storm near them (later; needs a second forcing dataset).** 30–50% of
+   rain-dominated peaks have their largest daily rain ≥ 8 days before the peak
+   (W1). Suspected cause: the WLDAS forcing/model (e.g. missed or misplaced
+   convective rain). Compare against PRISM daily precipitation at the same
+   peaks before drawing conclusions.
