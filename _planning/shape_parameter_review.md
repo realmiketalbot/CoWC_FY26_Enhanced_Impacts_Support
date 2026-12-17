@@ -61,7 +61,7 @@ must not erase between-type differences.
     toward 0.10. The prior was set for all-type flood series.
 - Coles & Dixon (1999, Extremes 2:5–23): a penalized likelihood that keeps ξ < 1
   and favors smaller ξ. They frame it as making explicit what PWM/L-moments
-  assume implicitly **[verify penalty form]**.
+  assume implicitly (penalty form confirmed; see second batch below).
 - Kjeldsen et al. (2023, UK national POT, in Zotero) use L-moments over MLE, citing
   MLE non-convergence at small samples (Martins & Stedinger 2000).
 
@@ -69,8 +69,7 @@ must not erase between-type differences.
 PWM estimators are usually restricted to ξ < 0.5 (Diebolt et al. 2008, REVSTAT),
 and GPD estimation is generally poor for ξ > 0.5 (Chen, Ye & Zhao 2017,
 Technometrics) **[verify]**. Hosking & Wallis (1987, Technometrics 29:339–349)
-compare MLE, MOM and PWM for the GPD; the recommended ξ ranges need the full
-text **[verify]**. Implication: our ξ > 0.5 fits are where our estimator is least
+compare MLE, MOM and PWM for the GPD (read; see second batch below). Implication: our ξ > 0.5 fits are where our estimator is least
 reliable, independent of any physical argument.
 
 **4. Regional information as a prior (the hydrologic standard).**
@@ -79,7 +78,7 @@ reliable, independent of any physical argument.
   the U.S. precedent for regularizing shape with regional information.
 - Ribatet et al. (2007, SERRA) regional Bayesian POT/GPD for short records:
   regional data form the prior, not a shared distribution, and outperform index
-  flood and at-site estimates **[verify shape treatment]**.
+  flood and at-site estimates (shape treatment confirmed; see second batch below).
 - Smith's extreme-order-statistics regional model assumes one shape per region.
   That is too restrictive for us: it would remove type differences.
 
@@ -167,3 +166,45 @@ Citations not yet in Zotero are from memory: check volume and pages on import.
 - Papalexiou & Koutsoyiannis 2013: https://www.itia.ntua.gr/en/docinfo/1306/
 - Jarrett, 2,300 m limit: https://pubs.usgs.gov/publication/70016235 ; https://www.engr.colostate.edu/%7Epierre/ce_old/Projects/Paperspdf/England%20et%20al-Geomorph2010.pdf
 - Villarini & Smith (eastern US): https://collaborate.princeton.edu/en/publications/flood-peak-distributions-for-the-eastern-united-states/
+
+## Read in full, second batch (2026-12-16)
+
+Conventions: these papers use k or κ = −ξ; ranges below are converted to ξ.
+
+- **Hosking & Wallis (1987), Technometrics 29(3):339–349.** They restrict
+  attention to |ξ| < ½ "for both practical and theoretical reasons."
+  PWM (= L-moment) estimators are asymptotically normal only for ξ < ½.
+  MLE "does not clearly display its efficiency even in samples as large as 500";
+  MOM is reliable except for ξ > 0.2; PWM "may be recommended if it seems likely
+  that [ξ > 0]." **Implication:** L-moments are the right choice at our n, but the
+  466 fits with ξ > 0.5 are outside the range where the estimator's asymptotics
+  hold. Their bootstrap CIs need a caveat.
+- **Coles & Dixon (1999), Extremes 2(1):5–23.** PWM's small-sample edge over MLE
+  comes from implicitly assuming ξ < 1. Penalized MLE: P(ξ) = 1 for ξ ≤ 0;
+  exp{−λ[1/(1−ξ) − 1]^α} for 0 < ξ < 1; 0 for ξ ≥ 1 (λ = overall weight, α =
+  severity near 1). It restrains only heavy tails and has no regional or type
+  structure: a milder alternative to the M&S prior (option D, principled form).
+- **Bücher, Lilienthal, Kinsvater & Fried (2021), Extremes 24:325–348.** Generic
+  penalty λ(ξ − ξc)² toward a reference shape. The main estimator is an index-flood-style
+  penalty that shrinks sites toward the regional model, with the degree of
+  regionalization "controlled gradually." λ is chosen by 10-fold cross-validation
+  on empirical cross-entropy (LOO was no better). Good for homogeneous and
+  heterogeneous groups. GEV/AMS, not GPD/POT. **The template for setting the
+  strength of a type-specific prior (option C).**
+- **Ribatet, Sauquet, Grésillon & Ouarda (2007), SERRA 21:327–339.** Regional
+  Bayesian POT/GPD for short records. Hyperparameters of the shape prior are the
+  mean and variance of the other sites' estimates; "information from the target
+  site sample is not used to elicit the prior." It beat index flood and local
+  estimators, and larger, reasonably homogeneous regions did better than small,
+  highly homogeneous ones. **The template for building the prior (option C):**
+  leave-one-site-out, per flood type, pooled network-wide.
+- **Madsen, Rasmussen & Rosbjerg (1997), WRR 33(4):747–757 (Part 1, at-site).**
+  Not the paper on the list. With ML, POT is the most efficient T-year estimator;
+  "heavy-tailed distributions ... are far the most common in hydrology," so POT is
+  generally preferred. It supports the framework but not priors. **Still needed:**
+  Madsen & Rosbjerg (1997), WRR 33(4):771–782 (GLS and empirical Bayes).
+
+**Synthesis.** If option C is pursued: build the prior per flood type from the
+other sites (Ribatet), set its strength by cross-validation (Bücher), on the
+Poisson–GPD likelihood (M&S 2001). Option D (Coles–Dixon) is the lighter
+alternative. Under A (current), report the |ξ| < ½ caveat (Hosking & Wallis).
