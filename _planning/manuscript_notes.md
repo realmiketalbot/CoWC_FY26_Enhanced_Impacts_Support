@@ -45,3 +45,10 @@ annual-maximum peaks (WY 1986–2022) at **three** Upper Colorado gages (0904750
   caution to others.
 - Precedents: Collins et al. (2014), Froidevaux et al. (2015). See
   `classification_sensitivity.md`.
+
+## Mixture vs single sample: compare with shuffled labels, not with 1 (2026-12-17)
+
+Splitting a record into arbitrary types raises the fitted 100- and 500-yr floods by itself.
+At 100 yr the observed median ratios (1.03–1.08) are below those from shuffled labels
+(1.09–1.16), so "mixture > single" must not be presented as an effect of flood type.
+Details, limits and interval coverage: `bootstrap_ci.md`.
