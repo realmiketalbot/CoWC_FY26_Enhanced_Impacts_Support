@@ -396,3 +396,14 @@ no classification uses it, and none derives window lengths from the input–peak
 relationship by type. T1 would be the first data-derived basis. Still to read for
 completeness: Collins et al. (2014); Sikorska et al. (2015); Froidevaux et al. (2015);
 Tarasova et al. (2020, WRR); Bai et al. (2026, GRL).
+
+## Pinned: continuous flood typing (user, 2026-12-16)
+
+Discussed conceptually with Frances: replace discrete flood types with functional
+relationships, i.e. describe each peak by continuous process variables (e.g. rain
+and melt over type-appropriate windows, rain fraction) and relate them to flood
+magnitude directly, with no class boundaries. The window-by-type diagnostics (T1)
+already point that way: they relate input to peak size without needing a class.
+Not started. Revisit after the type-specific window work. It would affect how
+the mixed-population FFA is framed (e.g. covariate-dependent or conditional
+frequency models instead of a mixture over classes).
