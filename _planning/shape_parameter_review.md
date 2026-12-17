@@ -127,7 +127,7 @@ Citations not yet in Zotero are from memory: check volume and pages on import.
 2. ~~Martins & Stedinger (2001), WRR 37(10):2551–2557~~ (read 2026-12-16; see above).
 3. Madsen, H., and D. Rosbjerg (1997). Generalized least squares and empirical
    Bayes estimation in regional partial duration series index-flood modeling.
-   Water Resources Research 33(4), 771–782. (Citation from the reference list of
+   Water Resources Research 33(4), 771–781 (doi 10.1029/96WR03850). (Citation from the reference list of
    Martins & Stedinger 2000.) POT data with a regional prior built by empirical
    Bayes: M&S's stated route beyond the geophysical prior, and the template for
    option C. Related: Madsen, Pearson & Rosbjerg (1997), Comparison of annual
@@ -201,10 +201,37 @@ Conventions: these papers use k or κ = −ξ; ranges below are converted to ξ.
 - **Madsen, Rasmussen & Rosbjerg (1997), WRR 33(4):747–757 (Part 1, at-site).**
   Not the paper on the list. With ML, POT is the most efficient T-year estimator;
   "heavy-tailed distributions ... are far the most common in hydrology," so POT is
-  generally preferred. It supports the framework but not priors. **Still needed:**
-  Madsen & Rosbjerg (1997), WRR 33(4):771–782 (GLS and empirical Bayes).
+  generally preferred. It supports the framework but not priors. See below for Madsen & Rosbjerg (1997) and Part 2.
 
 **Synthesis.** If option C is pursued: build the prior per flood type from the
 other sites (Ribatet), set its strength by cross-validation (Bücher), on the
 Poisson–GPD likelihood (M&S 2001). Option D (Coles–Dixon) is the lighter
 alternative. Under A (current), report the |ξ| < ½ caveat (Hosking & Wallis).
+
+## Read in full, third batch (2026-12-16)
+
+- **Madsen & Rosbjerg (1997), WRR 33(4):771–781 (doi 10.1029/96WR03850).**
+  Empirical Bayes POT/GP index-flood model.
+  - Prior distributions of the PDS/GP parameters, including the GP shape, are
+    inferred from regional data by GLS regression. This is either "data-based"
+    (other sites' estimates) or a "regression model" on catchment characteristics.
+  - GLS accounts for sampling error and intersite correlation. If intersite
+    dependence is ignored, "the uncertainty of the regional estimator may be
+    seriously underestimated."
+  - Index flood is the special case of a delta-function prior; its homogeneity
+    assumption "is almost certain not to hold." Empirical Bayes allows heterogeneity.
+  - A linear Bayes T-year estimator (prior mean and variance only) is
+    "generally adequate." Application: 48 New Zealand catchments.
+  - **Relevance:** the template for a type-specific ξ prior with covariates (flood
+    type, elevation; cf. Jarrett's ~2,300 m limit), estimated by GLS. It is the
+    POT/GPD analogue of the B17C regional skew (B-GLS).
+- **Madsen, Pearson & Rosbjerg (1997), WRR 33(4):759–769 (Part 2, regional).**
+  The regional PDS/GP index-flood estimator is more efficient than AMS/GEV under
+  realistic heterogeneity, and more robust to violations of homogeneity. On
+  L-moment ratio diagrams, PDS data "provide an unambiguous interpretation,
+  supporting a GP distribution."
+
+**Option C recipe (if pursued):** a prior on ξ per flood type, with covariates via
+GLS (Madsen & Rosbjerg 1997); built leave-one-site-out (Ribatet et al. 2007);
+prior weight or penalty strength by cross-validation (Bücher et al. 2021); fitted
+by GML on the Poisson–GPD likelihood (Martins & Stedinger 2001).
