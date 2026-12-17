@@ -235,3 +235,37 @@ alternative. Under A (current), report the |ξ| < ½ caveat (Hosking & Wallis).
 GLS (Madsen & Rosbjerg 1997); built leave-one-site-out (Ribatet et al. 2007);
 prior weight or penalty strength by cross-validation (Bücher et al. 2021); fitted
 by GML on the Poisson–GPD likelihood (Martins & Stedinger 2001).
+
+## Preferred route for option C: L-moments throughout (2026-12-16)
+
+The likelihood-based methods (M&S GML, Coles–Dixon, Bücher, Ribatet) need a
+likelihood to multiply by a prior. L-moments have none. The linear Bayes estimator
+of Madsen & Rosbjerg (1997, eq. 22) does not need one:
+
+    ξ_final = (ξ_site / var_site + ξ_prior / var_prior) / (1 / var_site + 1 / var_prior)
+
+then σ = l₁(1 − ξ_final) from the mean excess (GPD, lower bound 0).
+
+- ξ_site: the at-site L-moment estimate (current pipeline). var_site: from the bootstrap.
+- ξ_prior, var_prior: GLS regression of site ξ̂ on flood type and covariates (e.g.
+  elevation) across the other sites (leave-one-site-out, as in Ribatet et al. 2007).
+  var_prior is the GLS model error variance.
+- Precedent: Madsen & Rosbjerg's linear Bayes estimator ("generally adequate"; best
+  linear estimator under quadratic loss irrespective of the distributions, Kuczera
+  1983). Bulletin 17B/17C weight the at-site skew against the regional skew by
+  precision; the regional skew is estimated by B-GLS (Reis, Stedinger & Martins 2005).
+- Why preferred over GML/MLE: consistent with EQD (L-moments) and the WS5
+  validation; cheap inside the bootstrap; L-moments are more robust than MLE at our n.
+- Costs: linear (not fully Bayesian) combination, and no hard upper bound on ξ (a
+  Coles–Dixon-style rail could be added).
+
+**Bootstrap variance: design notes.**
+1. ξ̂_site and its bootstrap variance are correlated: heavy-tailed sites get
+   larger variances, so they are shrunk more. That is partly intended, but it can bias true
+   heavy tails downward. B17B avoided the analogous skew problem by computing the
+   at-site MSE from record length and the regional skew, not from the site's own estimate.
+   Candidate: a smoothed var_site = f(n_exc, ξ_prior) fitted to the bootstrap
+   variances. Compare raw vs smoothed in a small WS5-style simulation.
+2. Each bootstrap resample must rerun EQD threshold selection, so that var_site
+   includes threshold uncertainty.
+3. With n ≈ 20–50, bootstrap variances are noisy (another reason for smoothing).
