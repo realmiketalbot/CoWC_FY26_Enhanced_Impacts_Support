@@ -358,23 +358,29 @@ differs from Davenport et al. and Hamshaw et al.
 
 Principle (user): the external-source rule applies to *arbitrary* choices. A
 data-informed choice (T1) is legitimate; if no precedent exists, this is a
-contribution to publish. First pass: Zotero full texts (Stein 2020, Merz & Blöschl
-2003, Berghuijs 2016/2019, Keller 2018, Jiang 2022 ×2) plus web search.
+contribution to publish. Sources: passages on windows in the Zotero full texts
+(Stein 2020, Merz & Blöschl 2003, Berghuijs 2016/2019, Keller 2018, Jiang 2022 ×2;
+added 2026-12-17: Collins 2014, Froidevaux 2015, Bai 2026, Sikorska 2015, Tarasova
+2020, Waylen & Woo 1982) plus web search. Not a systematic review.
 
-**No study found that uses, or derives from data, different antecedent windows for
-rain- and melt-driven floods.** Published windows are single and shared by all types:
+**Corrected 2026-12-17 after reading Collins et al. (2014).** One study does use a
+longer look-back for melt than for rain, qualitatively and for one mixed class
+(below). No study found does so quantitatively, for all types, or with window
+lengths derived from data. The other fixed windows are shared by all types:
 
 | Window | Source |
 |---|---|
 | 1 d and 3 d rain/melt indicators | Merz & Blöschl (2003) |
-| 3 d | Collins et al. (2014) for rain (via Stein 2020); Froidevaux et al. (2015), alpine |
+| 3 d centred on the flood (day before, flood day, day after) | Collins et al. (2014); plus a 2-week melt look-back for one class |
+| 3–4 d before the flood, precipitation only | Froidevaux et al. (2015), Switzerland |
 | 4 d | Waylen & Woo (1982) |
-| 7 d | Berghuijs et al. (2016) ("3 to 10 days yielded comparable results"); Stein et al. (2020); Kampf & Lefsky (2016); Bai et al. (2026, GRL) |
+| 7 d | Berghuijs et al. (2016) ("3 to 10 days yielded comparable results"); Stein et al. (2020); Kampf & Lefsky (2016); Bai et al. (2026, GRL; 4 and 10 d gave "largely consistent" types) |
 | 8 d | Davenport et al. (2020); Yu et al. (2022) |
 | 5–7 d (manual review) | Hamshaw et al. benchmark |
 | 7 d recent + 8–180 d antecedent (attribution, not typing) | Jiang et al. (2022, HESS) |
+| Event-specific: rain and melt summed over the separated runoff event | Sikorska et al. (2015); Tarasova et al. (2020) |
 
-**Conceptual support for a longer melt window, never put into practice:**
+**Support for a longer melt window:**
 - Merz & Blöschl (2003, §3.5): "Snowmelt usually occurs over a period of one or two
   weeks in sequence, saturating the soils, continuously raising the flows and
   finally causing a flood." Also (§6): antecedent soil moisture "as controlled by
@@ -384,18 +390,36 @@ rain- and melt-driven floods.** Published windows are single and shared by all t
   the influence of snowmelt on flood generation." They chose one 7-day window "to
   cover multi-day rain or snowmelt events even in large catchments", checked only
   against catchment area (their Fig. S4), not against type.
-- Collins et al. (2014), per Tarasova et al. (2019): "snowmelt occurrence within
-  2 weeks prior to the event" — a qualitative snowmelt-only criterion, the
-  closest precedent found. (Not read directly.)
+- **Collins et al. (2014, pp. 206–207), the closest precedent.** "Rain/snowmelt" floods
+  "occur when there is rain during the three-day analysis window and snowmelt has been
+  documented qualitatively during the previous two weeks". That is T3's structure
+  (short rain window, longer melt window) for one mixed class. Their pure snowmelt and
+  rain-on-snow classes use the 3-day window only. Melt is read from station snow depth,
+  with no SWE, and the two weeks is not justified from data.
 - Tarasova et al. (2019) review: no study with type-specific accumulation windows;
   "fast response to flash and short rain and slower response to long rain and
   snowmelt floods" (Sikorska et al. 2015 context).
 
-**Gap:** the asymmetry is recognized conceptually (Merz & Blöschl; Stein et al.) but
-no classification uses it, and none derives window lengths from the input–peak
-relationship by type. T1 would be the first data-derived basis. Still to read for
-completeness: Collins et al. (2014); Sikorska et al. (2015); Froidevaux et al. (2015);
-Tarasova et al. (2020, WRR); Bai et al. (2026, GRL).
+**Closest methods to T1:**
+- **Froidevaux et al. (2015)** tested accumulation periods from 0–1 to 4–30 d against
+  flood occurrence and magnitude (101 catchments, > 4,000 annual floods). Days 0–3
+  matter; precipitation 4–30 d before has only a weak, region-specific effect. This
+  supports a short *rain* window. They did not analyse melt accumulation. Two design
+  features T1 lacks: (i) **non-overlapping periods** (0–3 d, then 4–30 d), so the early
+  days are tested on their own; (ii) **climatological percentiles** (3-month moving
+  window), which remove the season.
+- **Event-based windows** (Sikorska 2015; Tarasova 2020) are an alternative to fixed
+  ones: the window is the runoff event itself. Tarasova et al. report longer event time
+  scales for rain-on-snow and rain/melt mixtures than for rain. Needs continuous flow.
+
+**Gap (restated):** Collins et al. apply a longer melt look-back by judgement. Not found:
+window lengths for rain and melt derived from the input–peak relationship, or used
+in a quantitative classification.
+
+**Consequence for T1:** its windows are nested and not deseasonalized, so the rise in
+melt ρ out to 40–60 d could be mostly season. Before using it to set a melt window,
+repeat T1 with Froidevaux's two features: does melt in days 9–30 explain peak size
+beyond days 1–8, with season removed?
 
 ## Pinned: continuous flood typing (user, 2026-12-16)
 
