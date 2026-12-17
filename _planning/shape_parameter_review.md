@@ -35,8 +35,11 @@ must not erase between-type differences.
 
 **2. Small-sample MLE/GPD shape estimates can be absurd; priors fix this.**
 - Martins & Stedinger (2000, WRR 36(3)) introduced generalized maximum likelihood
-  (GML) for the GEV: MLE plus a prior on the shape. The flood prior is a beta on
-  (−0.5, 0.5) with mean 0.10 and SD 0.122 **[verify]**.
+  (GML) for the GEV: MLE plus a prior on the shape. The flood prior is on Hosking's
+  κ = −ξ: a Beta(6, 9) shifted to −0.5 < κ < 0.5, mean κ = −0.10 (ξ = +0.10), SD 0.122
+  **[verify]**. Under a Poisson–GPD model the annual maxima are GEV with the same
+  shape, so the prior carries over to the GPD (basis for the 2001 paper). It was
+  calibrated on all-type AMS, not on separate flood types.
 - Martins & Stedinger (2001, WRR 37(10):2551–2557, doi 10.1029/2001WR000367)
   extend GML to the Poisson–GPD partial-duration model, i.e. our model. "MLE of
   the GP shape parameter can result in absurd estimates in small samples...
