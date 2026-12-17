@@ -52,3 +52,9 @@ Splitting a record into arbitrary types raises the fitted 100- and 500-yr floods
 At 100 yr the observed median ratios (1.03–1.08) are below those from shuffled labels
 (1.09–1.16), so "mixture > single" must not be presented as an effect of flood type.
 Details, limits and interval coverage: `bootstrap_ci.md`.
+
+## Accuracy of the mixture vs the single sample (2026-12-17)
+
+In simulation at a typical site, the two are equally accurate at 100 yr and the mixture is about 4%
+worse at 500 yr. The simulation did not reproduce our shuffled-label pattern, so state this with
+that caveat. Do not claim the mixture improves accuracy. Details: `mixture_accuracy_simulation.md`.

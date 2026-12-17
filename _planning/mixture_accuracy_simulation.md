@@ -1,7 +1,7 @@
 # Mixture or single sample: which is closer to the truth? (WS6)
 
-**Status: design for review, 2026-12-17. Not run.** Only a short timing trial was done;
-its estimates were not looked at.
+**Status: design approved by the user and run 2026-12-17. Results at the end.** Before the
+run only short timing trials were done; their estimates were not looked at.
 
 ## Question
 
@@ -72,3 +72,35 @@ shuffled ones, it misses something about our sites, and the result is reported w
   exactly a GPD. This favours the mixture.
 
 Script: `_scripts/ws6_mixture_accuracy.R`; about 35 minutes.
+
+## Results (2026-12-17; 96,000 simulated sites, no failures)
+
+**Typical site (2,000 sites).** Error relative to the single sample (ratio of RMSEs, 95% interval):
+
+| Mixture | 100 yr | 500 yr |
+|---|---|---|
+| **Realistic label errors** | **1.00 (0.99–1.02)** | **1.04 (1.02–1.06)** |
+| Correct labels | 1.04 (1.02–1.06) | 1.09 (1.07–1.11) |
+| Shuffled labels | 1.00 (0.98–1.01) | 1.03 (1.01–1.05) |
+
+Single-sample RMSE: 0.29 log units at 100 yr, 0.44 at 500 yr. Mean bias (log), single / realistic
+mixture: +0.01 / +0.03 at 100 yr, +0.01 / +0.09 at 500 yr.
+
+- **Decision rule, 100 yr: no detectable difference.** 500 yr (secondary): the mixture is
+  slightly less accurate.
+- **Label errors are not the reason.** Correct labels do worse than realistic ones here.
+- **Across all 192 cells** (realistic labels; better / unclear / worse): 51/117/24 at 100 yr,
+  31/102/59 at 500 yr. Median error ratio 0.99 and 1.01; range 0.86–1.12 and 0.78–1.34.
+  Intervals are per cell, not adjusted for the number of cells.
+- **Where separating helps most:** bounded snowmelt tail (−0.20) with rain floods as large as or
+  larger than snowmelt floods: 4–6% lower error at 100 yr with realistic labels, 5–8% with
+  correct ones. Shuffled labels also gain 4% there, so part of the gain is not about type.
+
+**Realism check: failed.** At the typical site the simulated median ratios are 1.02 (real labels)
+and 1.01 (shuffled) at 100 yr; ours are 1.04 and 1.09. Real labels fall below shuffled ones in
+97 of 192 cells, mostly where snowmelt floods are larger than rain floods, but the shuffled
+ratio reaches 1.08 at most. So the simulated typical site misses something about our sites, and
+the result carries that warning. In the 97 cells that do show our ordering the median
+error ratio is similar: 1.00 at 100 yr, 1.03 at 500 yr.
+Possible causes, untested: a wide mix of sites, types clustered in years, tails that are
+not exactly GPD, a few very large floods.
