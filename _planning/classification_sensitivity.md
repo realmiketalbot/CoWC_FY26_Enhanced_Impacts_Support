@@ -294,6 +294,9 @@ the Upper Colorado.
 
 ## Reframed: different windows for different event types? (2026-12-16)
 
+> **Superseded 2026-12-17 by T4 (below):** the long melt window found here was a
+> seasonal signal. With season removed, melt also peaks at 7 d.
+
 Question (user): does the data support different antecedent windows for rain-
 and melt-driven events? The window assigns the type, so reference types are fixed
 independently from the 30-day input: rain-driven (30-d rain fraction ≥ 0.8;
@@ -420,6 +423,69 @@ in a quantitative classification.
 melt ρ out to 40–60 d could be mostly season. Before using it to set a melt window,
 repeat T1 with Froidevaux's two features: does melt in days 9–30 explain peak size
 beyond days 1–8, with season removed?
+
+## Separate windows for rain and melt: increment test (T4; design 2026-12-17)
+
+Question (user): does the data support separate antecedent windows for rainfall and
+snowmelt? T1 could not say, because its windows are nested and season is not removed.
+
+**Split by input, not by event type.** A window per event type is circular, treats
+types inconsistently, and leaves Mixed without a natural window. A window per input
+gives every peak the same rule: rain over w_r days, melt over w_m days.
+
+**Test** (`_scripts/checks/diag_window_increment.R`). Log peak flow against log(1 + mm)
+of near (days 1–8) and early (days 9–30) rain and melt, entered together. Season is
+removed by residualizing every variable on site-specific annual and semi-annual
+harmonics of day of year. Partial correlations; 95% CIs from resampling sites.
+
+**Rule, set before the run.** Separate windows are supported if, with season removed,
+(1) early melt has a partial correlation with peak size above zero (95% CI) given near
+melt and rain, for melt-driven peaks; and (2) it exceeds that of early rain for
+rain-driven peaks (95% CI of the difference above zero). Effect sizes are reported,
+because with this many peaks a trivial effect can pass.
+
+**Checks:** reference types from 8-d instead of 30-d input; all peaks pooled, with no
+types; annual maxima only; unregulated sites only; and a strict version comparing
+peaks within the same site and water year, which also removes snowpack size.
+
+### T4 results (2026-12-17)
+
+**Rule not met: no support for a longer melt window.** Partial correlation with log peak
+flow, season removed, near and early rain and melt entered together [95% CI]:
+
+| Peaks (30-d reference type) | Own input, days 1–8 | Own input, days 9–30 |
+|---|---|---|
+| Melt-driven (11,130) | 0.31 [0.28, 0.33] | **−0.01 [−0.03, 0.01]** |
+| Rain-driven (35,292) | 0.28 [0.26, 0.31] | 0.10 [0.09, 0.12] |
+
+- Part 1 fails (early melt adds nothing). Part 2 fails with the opposite sign: early melt
+  minus early rain = −0.12 [−0.14, −0.08].
+- Part 1 and part 2 also fail in every check with season removed (8-d types, annual
+  maxima, unregulated, high-elevation third, within site-year).
+- **T1's long melt window was season.** Unadjusted, melt ρ climbs to 60 d (0.67). With
+  season removed it peaks at 7 d (0.31) and falls to 0.14 at 60 d. Rain peaks at 10 d
+  (0.29), and is within 5% of that from 7 d. This supersedes T1's reading above.
+- **A shared 7–8 d window is therefore data-supported for both inputs,** not only published.
+
+**Limits.**
+- Accumulated melt and day of year are closely tied, so removing season may also remove
+  some real storage-filling effect. 39% of early melt's within-site variance remains, so
+  the test has power, but it cannot separate the two fully. What it shows is that early
+  melt adds nothing beyond the site's usual seasonal cycle.
+- With all peaks pooled (no types), early melt does matter: 0.13 [0.12, 0.15], and 0.27 at
+  high elevation, vs 0.08 and 0.13 for near melt. Pooling mixes types, so part of this is
+  melt-season peaks being larger than summer rain peaks. It suggests early melt as an
+  antecedent-wetness covariate (relevant to continuous typing), not as event input.
+- **The benchmark still leans toward split windows.** κ: 8/8 0.45, 7/7 0.54, 5/5 0.54,
+  3/14 0.67. Using daily rates to cancel the unequal lengths, 3/14 is 0.62 and 5/14 is
+  0.61. So the gain over 8/8 is mostly not an artefact of window length, though the gain
+  over 5/5 is small, n = 107, and the best of many combinations is optimistic. T4 asks what
+  explains peak size; the benchmark asks what experts labelled. They need not agree.
+
+**On consistency (user, 2026-12-17).** Windows by event type would judge rain and melt
+events by different rules. Splitting by input gives every peak one rule, but unequal
+totals still bias α toward melt: at equal daily rates, 3/14 gives α = 0.18, i.e. Snowmelt.
+Daily rates would fix that. T4 gives no reason to take on this complexity.
 
 ## Pinned: continuous flood typing (user, 2026-12-16)
 
