@@ -194,3 +194,73 @@ are published.
 window > 10 d, n = 72), the adaptive window changes agreement by −0.042 (depth),
 −0.014 (fraction) and −0.028 (combined). The adaptive window is meant to help
 large basins, and it does not.
+
+## Broadened question: does the data support any area-scaled window or depth threshold? (2026-12-16)
+
+The test above checks one equation (5 + ln A, the peak-independence time). The
+broader question (user, 2026-12-16) is whether the data show area dependence that
+*some* scaled window or scaled depth threshold could address. Earlier diagnostics
+(`_diagnostics/threshold_calibration/fig06`) showed strong spatial dilution: the
+basin-mean/max-cell ratio of event rain falls from ~0.9 at 10 km² to ~0.15 at
+40,000 km². Diagnostics: `_scripts/checks/diag_area_scaling.R` → figures in
+`_diagnostics/area_scaling/` (not tracked). 215 sites, current pipeline (8 d, M2
+defaults). "Rank slope" = rank regression on log area and mean elevation together,
+because the two correlate (Spearman −0.43; large basins are lower).
+
+### Depth thresholds
+
+| Diagnostic | vs log area (Spearman) | Rank slope: area / elevation |
+|---|---|---|
+| D1 depth-method Unclassified share per site | 0.00 | −0.29 / **−0.68** |
+| D2 median 8-d rain at fraction-Rainfall peaks | +0.29 | |
+| D2 median 8-d melt at fraction-Snowmelt peaks | −0.43 | |
+| D3 depth Unclassified among fraction-Rainfall peaks | −0.28 | −0.53 / −0.59 |
+| D3 depth Unclassified among fraction-Snowmelt peaks | +0.32 | −0.06 / **−0.73** |
+
+- **Rain: no dilution at the scale of the classification.** Basin-mean 8-day rain
+  at rain-driven peaks *rises* with area (site medians 11.9 mm at < 100 km² to
+  16.1 mm at > 10,000 km²). Large basins flood only when rain is widespread, so
+  peak-producing storms are not diluted below the 10 mm threshold. Max-cell
+  dilution describes the storms, not the floods.
+- **Melt: the apparent area effect is elevation.** Melt at snowmelt peaks falls
+  from 49 mm (< 100 km²) to 10–11 mm (> 1,000 km²), and the depth method leaves
+  more of these peaks Unclassified at large basins. With elevation in the model,
+  the area effect vanishes (−0.06) and elevation dominates (−0.73). Low basins
+  hold less snow, so basin-mean melt is small.
+- **Unclassified share follows elevation, not area** (D1). It is about 0.4 in
+  every area class.
+
+**Reading:** an area-scaled depth threshold is not supported. If any scaling is
+worth testing, it is a melt threshold scaled by snow-covered area or elevation,
+which is a different hypothesis. A published route for areal scaling, if wanted
+later, is an areal reduction factor (ARF) curve (externally motivated); the data
+above suggest it would not help.
+
+### Window length
+
+- **W1, storm-to-peak lag** (rain-dominated peaks, 20-day rain fraction ≥ 0.8,
+  largest daily rain ≥ 5 mm). The lag distribution has a response mode at 0–3 days
+  plus a flat background of peaks whose largest rain day is unrelated (no storm
+  near the peak). The response mode widens with area: lag 0 dominates below
+  1,000 km²; above 10,000 km², days 1–2 carry 0.13 and 0.09 of peaks. It ends
+  within ~3 days in every class, well inside a 7- or 8-day window. Mean lag within
+  the mode: 0.6–0.7 d, with no trend with area (Spearman 0.09). The background
+  share (largest rain ≥ 8 d before the peak) is *higher* at small basins (0.51 vs
+  0.36), which longer windows would not fix.
+- **W2, label stability** (fraction labels at w = 2–20 d vs 20 d). The share of
+  labels still changing at each w is the same in every area class (e.g. 0.14–0.15
+  at 8 d). Large basins do not need a longer window for labels to settle.
+- **W3, benchmark agreement by fixed window** (descriptive; n = 35 / 72). Large
+  basins (> 1,000 km²) agree best at 4–5 d (fraction 0.76, combined 0.78) and drop
+  to 0.62–0.69 at 8–16 d. Small basins improve with longer windows (0.74–0.80 at
+  12–16 d). This runs *opposite* to 5 + ln A. The small-basin sample is
+  35 peaks in the Upper Colorado, mostly high-elevation snowmelt sites, so this
+  likely reflects elevation as much as area.
+
+**Reading:** the response time that would justify an area-scaled window is
+visible, but short (0 → ~2 days over four orders of magnitude of area). It fits
+inside any of the published fixed windows. No scaled window (5 + ln A, or a
+rescaled version of it) is supported, because no area class needs more than
+~3 days to capture the storm. If anything, the benchmark hints that large basins
+prefer *shorter* windows, which is worth one more look only if it holds outside
+the Upper Colorado.
