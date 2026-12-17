@@ -34,17 +34,31 @@ parameters" (SI Figs. S2–S5). They did not constrain ξ. Any constraint we add
 must not erase between-type differences.
 
 **2. Small-sample MLE/GPD shape estimates can be absurd; priors fix this.**
-- Martins & Stedinger (2000, WRR 36(3)) introduced generalized maximum likelihood
-  (GML) for the GEV: MLE plus a prior on the shape. The flood prior is on Hosking's
-  κ = −ξ: a Beta(6, 9) shifted to −0.5 < κ < 0.5, mean κ = −0.10 (ξ = +0.10), SD 0.122
-  **[verify]**. Under a Poisson–GPD model the annual maxima are GEV with the same
-  shape, so the prior carries over to the GPD (basis for the 2001 paper). It was
-  calibrated on all-type AMS, not on separate flood types.
-- Martins & Stedinger (2001, WRR 37(10):2551–2557, doi 10.1029/2001WR000367)
-  extend GML to the Poisson–GPD partial-duration model, i.e. our model. "MLE of
-  the GP shape parameter can result in absurd estimates in small samples...
-  resolved by addition of a prior distribution on the shape parameter."
-  With GML, POT matches AMS precision.
+- Martins & Stedinger (2000, WRR 36(3):737–744; read in full 2026-12-16) introduced
+  generalized maximum likelihood (GML) for the GEV: MLE times a prior on the shape.
+  - The "geophysical prior" is on Hosking's κ = −ξ: Beta(p = 6, q = 9) on
+    [−0.5, +0.5], E[κ] = −0.10 (ξ = +0.10), SD 0.122.
+  - It is expert judgment, not fitted to data: "thought to describe reasonable
+    values of κ consistent with worldwide experience for ... rainfall depths and
+    flood flows."
+  - "Hydrologic experience indicates that −0.30 ≤ κ ≤ 0 is the most likely range"
+    (0 ≤ ξ ≤ 0.30). Outside −0.4 ≤ κ ≤ 0.2 (−0.2 ≤ ξ ≤ 0.4), GEV densities are
+    "not consistent with flood flows and rainfall" (p. 739).
+  - The conclusion: if the shape is known to be positive in a region, "a more
+    appropriate prior should be adopted"; regional pooling gives "a more
+    informative prior" (Madsen & Rosbjerg 1997).
+- Martins & Stedinger (2001, WRR 37(10):2551–2557; read in full) extend GML to the
+  Poisson–GPD partial-duration model, i.e. our model.
+  - "This prior is used to estimate both the GEV and GP shape parameters."
+    Under Poisson–GPD the annual maxima are GEV with the same shape.
+  - "MLE of the GP shape parameter can result in absurd estimates in small
+    samples... resolved by addition of a prior."
+  - For ξ ≥ 0 (κ ≤ 0), GML with POT matches GML with AMS and beats MOM and L-moments.
+  - They note that other estimators carry implicit constraints too: L-moments only
+    require ξ < 1, MOM ξ < 0.5.
+  - **Implication for us:** the prior gives zero density to ξ > 0.5, so it would
+    remove all 466 such fits by construction, and pull Rainfall (median 0.32)
+    toward 0.10. The prior was set for all-type flood series.
 - Coles & Dixon (1999, Extremes 2:5–23): a penalized likelihood that keeps ξ < 1
   and favors smaller ξ. They frame it as making explicit what PWM/L-moments
   assume implicitly **[verify penalty form]**.
@@ -107,7 +121,8 @@ correcting, ξ varies in a narrow range **[verify values]**.
 
 ## To read in full (add to Zotero)
 
-Martins & Stedinger 2000 and 2001 (WRR); Coles & Dixon 1999 (Extremes);
+Madsen & Rosbjerg 1997 (WRR, regional prior for the shape; cited by M&S as the
+route to a more informative prior); Coles & Dixon 1999 (Extremes);
 Hosking & Wallis 1987 (Technometrics); Ribatet et al. 2007 (SERRA);
 Papalexiou & Koutsoyiannis 2013 (WRR); Jarrett 1990 (Geomorphology);
 Villarini & Smith 2010 (WRR, eastern US GEV shapes); Bücher et al. 2021
