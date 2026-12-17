@@ -136,6 +136,91 @@ select_threshold_eqd <- function(x, candidates = NULL, probs = seq(0, 0.95, by =
        candidates = candidates, n_exc = n_exc, d = d)
 }
 
+## ── Bootstrap confidence intervals (_planning/bootstrap_ci.md) ─────────────
+##
+## Vectorized L-moment versions of the functions above, for use inside the
+## bootstrap. Checked against them in _scripts/checks/test_bootstrap.R.
+
+## GPD L-moment fit to each column of X (columns sorted ascending).
+gpd_fit_cols <- function(X) {
+  n <- nrow(X); l1 <- colMeans(X)
+  l2 <- 2 * colSums(X * ((seq_len(n) - 1) / (n - 1))) / n - l1
+  r <- ifelse(l2 > 0 & l1 / l2 > 1, l1 / l2, NA_real_)
+  list(sigma = l1 * (r - 1), xi = 2 - r)
+}
+
+## EQD selection with L-moments; same resamples and same choice as
+## select_threshold_eqd(estimator = "lmom"), several times faster.
+select_threshold_eqd_fast <- function(x, candidates, B = 100L, m = 500L, min_count = 20L) {
+  p <- seq_len(m) / (m + 1); lp <- log1p(-p)
+  d <- rep(NA_real_, length(candidates))
+  for (i in seq_along(candidates)) {
+    e <- x[x > candidates[i]] - candidates[i]; n <- length(e)
+    if (n < min_count || n < 3L) next
+    X <- sample(e, n * B, replace = TRUE)
+    X <- matrix(X[order(rep(seq_len(B), each = n), X, method = "radix")], n)
+    f <- gpd_fit_cols(X); ok <- which(!is.na(f$sigma) & f$sigma > 0)
+    if (length(ok) == 0L) next
+    h <- (n - 1) * p; lo <- pmin(floor(h), n - 2); g <- h - lo
+    Xo <- X[, ok, drop = FALSE]
+    Qs <- (1 - g) * Xo[lo + 1, , drop = FALSE] + g * Xo[lo + 2, , drop = FALSE]
+    xi <- ifelse(abs(f$xi[ok]) < 1e-10, 1e-10, f$xi[ok])
+    Qm <- sweep(expm1(outer(-lp, xi)), 2, f$sigma[ok] / xi, `*`)
+    d[i] <- mean(colMeans(abs(Qs - Qm)))
+  }
+  if (all(is.na(d))) return(NULL)
+  b <- which.min(d)
+  list(u = candidates[b], k = sum(x > candidates[b]), d = d)
+}
+
+## Return levels for many parameter draws at one T (vectors recycle); NA where
+## the level falls below u, as in pgpd_quantile().
+pgpd_q_draws <- function(T, u, lambda, sigma, xi) {
+  pe <- -log(1 - 1 / T) / lambda
+  xi <- ifelse(abs(xi) < 1e-10, 1e-10, xi)
+  ifelse(pe <= 1, u + sigma / xi * expm1(-xi * log(pe)), NA_real_)
+}
+
+## Mixture return levels for many draws at one T. par: list with one entry per
+## type, each a list of vectors u, lambda, sigma, xi. Bisection on the exceedance
+## rate sum_i lambda_i (1 - H_i(x)) = -log(1 - 1/T), equivalent to prod F_i.
+pgpd_mix_q_draws <- function(T, par, iter = 60L) {
+  target <- -log(1 - 1 / T)
+  rate <- function(x) Reduce(`+`, lapply(par, function(f) {
+    xi <- ifelse(abs(f$xi) < 1e-10, 1e-10, f$xi)
+    f$lambda * pmax(1 + xi * pmax(x - f$u, 0) / f$sigma, 0)^(-1 / xi)
+  }))
+  lb <- do.call(pmax, lapply(par, `[[`, "u"))
+  ## Upper bracket: each type alone at rate target / K; the largest of these
+  ## has a total rate at or below target.
+  K <- length(par)
+  ub <- do.call(pmax, lapply(par, function(f) {
+    xi <- ifelse(abs(f$xi) < 1e-10, 1e-10, f$xi); pe <- pmin(target / K / f$lambda, 1)
+    f$u + f$sigma / xi * expm1(-xi * log(pe)) }))
+  bad <- !is.finite(lb) | !is.finite(ub) | rate(lb) <= target
+  for (i in seq_len(iter)) {
+    mid <- (lb + ub) / 2; up <- rate(mid) > target
+    up[is.na(up)] <- FALSE
+    lb <- ifelse(up, mid, lb); ub <- ifelse(up, ub, mid)
+  }
+  q <- (lb + ub) / 2; q[bad | is.na(bad)] <- NA_real_
+  q
+}
+
+## Threshold and GPD fit for one (re)sample: EQD as in Script 7, but a pool
+## under min_count uses all its peaks. Returns c(u, n_exc, sigma, xi) or NAs.
+fit_resample <- function(x, floor_u, B = 100L, m = 500L, probs = seq(0, 0.95, 0.05), min_count = 20L) {
+  na <- c(u = NA_real_, n_exc = NA_real_, sigma = NA_real_, xi = NA_real_)
+  if (length(x) < 5L) return(na)
+  cand <- unname(quantile(x, probs))
+  if (is.finite(floor_u) && floor_u < min(x)) cand <- c(floor_u, cand)
+  sel <- select_threshold_eqd_fast(x, unique(cand), B, m, min(min_count, length(x)))
+  if (is.null(sel)) return(na)
+  y <- sort(x[x > sel$u] - sel$u); f <- gpd_fit_cols(matrix(y))
+  if (is.na(f$sigma)) return(na)
+  c(u = sel$u, n_exc = length(y), sigma = f$sigma, xi = f$xi)
+}
+
 ## ── Benchmark agreement (Hamshaw et al. 2026 manual flood types) ──────────
 ##
 ## Matches classified POT peaks to the benchmark's annual-maximum peaks at the

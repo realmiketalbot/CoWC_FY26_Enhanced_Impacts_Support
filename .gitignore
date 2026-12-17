@@ -63,3 +63,6 @@ _data/sensitivity/*
 !_data/sensitivity/classification_grid_quantiles.rds
 !_data/sensitivity/classification_grid_fit_log.rds
 !_data/sensitivity/window_benchmark_bootstrap.rds
+
+# Bootstrap draws (Script 7b; large, regenerable)
+_data/bootstrap/
