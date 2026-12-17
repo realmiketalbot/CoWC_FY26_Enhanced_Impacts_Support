@@ -126,8 +126,14 @@ Citations not yet in Zotero are from memory: check volume and pages on import.
 **Core: shape priors and penalties**
 1. ~~Martins & Stedinger (2000), WRR 36(3):737–744~~ (read 2026-12-16; see above).
 2. ~~Martins & Stedinger (2001), WRR 37(10):2551–2557~~ (read 2026-12-16; see above).
-3. Madsen & Rosbjerg (1997), WRR: regional (more informative) prior on the shape.
-   M&S's stated route beyond the geophysical prior; the template for option C.
+3. Madsen, H., and D. Rosbjerg (1997). Generalized least squares and empirical
+   Bayes estimation in regional partial duration series index-flood modeling.
+   Water Resources Research 33(4), 771–782. (Citation from the reference list of
+   Martins & Stedinger 2000.) POT data with a regional prior built by empirical
+   Bayes: M&S's stated route beyond the geophysical prior, and the template for
+   option C. Related: Madsen, Pearson & Rosbjerg (1997), Comparison of annual
+   maximum series and partial duration series methods for modeling extreme
+   hydrologic events, 2, Regional modeling, WRR 33(4).
 4. Bücher, Lilienthal, Kinsvater & Fried (2021), Extremes 24:325–348. Penalized
    quasi-ML that shrinks each site's shape toward a regional value, applied to
    floods. Read for how the penalty strength is chosen.
