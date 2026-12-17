@@ -291,3 +291,65 @@ the Upper Colorado.
    (W1). Suspected cause: the WLDAS forcing/model (e.g. missed or misplaced
    convective rain). Compare against PRISM daily precipitation at the same
    peaks before drawing conclusions.
+
+## Reframed: different windows for different event types? (2026-12-16)
+
+Question (user): does the data support different antecedent windows for rain-
+and melt-driven events? The window assigns the type, so reference types are fixed
+independently from the 30-day input: rain-driven (30-d rain fraction ≥ 0.8;
+35,324 peaks), melt-driven (≤ 0.2; 11,635), and mixed (the rest; 11,538). Script:
+`_scripts/checks/diag_window_by_type.R` → `_diagnostics/window_by_type/`.
+
+**T1. Over what window does input best explain peak size?** Spearman ρ between
+log peak flow and log(1 + input over w days), both centred within site (input = R for
+rain-driven, M for melt-driven, R + M for mixed):
+
+| Group | w = 3 | 8 | 14 | 21 | 30 | 40 | 60 | Best w | w reaching 95% of best |
+|---|---|---|---|---|---|---|---|---|---|
+| Rain-driven | 0.31 | 0.38 | 0.39 | 0.37 | 0.34 | 0.31 | 0.23 | 10 | 8 |
+| — large basins (> 1,000 km²) | 0.37 | 0.44 | 0.46 | 0.44 | 0.42 | 0.39 | 0.32 | 11 | 9 |
+| — small basins | 0.28 | 0.35 | 0.34 | 0.33 | 0.30 | 0.26 | 0.18 | 10 | 7 |
+| Melt-driven | 0.18 | 0.30 | 0.44 | 0.55 | 0.64 | 0.67 | 0.70 | ≥ 60 | 38 |
+| — high elevation | 0.13 | 0.27 | 0.43 | 0.58 | 0.68 | 0.72 | 0.74 | ≥ 60 | 35 |
+| — low elevation | 0.30 | 0.31 | 0.36 | 0.40 | 0.44 | 0.46 | 0.50 | 58 | 48 |
+| Mixed (30 d) | 0.31 | 0.39 | 0.47 | 0.53 | 0.59 | 0.63 | 0.62 | 48 | 31 |
+
+- **Rain-driven peaks** are best explained by about a week of rain (95% of the
+  best ρ by 7–9 d), and longer windows dilute the signal. The 7- and 8-day windows fit.
+- **Melt-driven peaks** are explained by melt accumulated over 5+ weeks. At 8 d,
+  ρ is 0.30, less than half its value at 40 d. The effect is strongest at high
+  elevation.
+- Caveat: long-window melt partly tracks how far the melt season has progressed (soil
+  and storage filling as the season goes on). That is a physical mechanism, but it
+  means "melt over 40 d" is partly a seasonal index, not only event input.
+
+**T2. Timing.** Input is spread across the 30 days for both types: the last 8 days
+hold a median 0.29 (rain) and 0.33 (melt) of the 30-day input. This doesn't separate
+the types; T1 does.
+
+**T3. Asymmetric windows in the fraction rule** (rain over w_r, melt over w_m;
+0.80/0.20; descriptive, 30 combinations against n = 107, so the best cell is
+optimistic). The 8/8 cell reproduces the default (κ 0.45).
+
+| w_r \ w_m | 8 | 10 | 14 | 21 | 30 |
+|---|---|---|---|---|---|
+| 3 | 0.61 | 0.64 | **0.67** | 0.59 | 0.55 |
+| 5 | 0.61 | 0.60 | 0.58 | 0.59 | 0.59 |
+| 8 | 0.45 | 0.51 | 0.59 | 0.58 | 0.57 |
+
+A short rain window with a longer melt window lifts κ to about 0.6 across a broad
+area of the grid (vs 0.45 at the default, and 0.61 for the best tuned threshold). The
+benchmark does not favour the very long melt windows T1 picks. Network shares
+move toward Snowmelt (0.20 → 0.25–0.39).
+
+**Reading:** the data support different windows for rain and melt: about a week for
+rain, several weeks for melt. That holds independent of the benchmark (T1), and the
+benchmark agrees in direction (T3). This is a stronger signal than any of the
+area-based scalings. Before it can become a default, it needs:
+(1) a published basis for type-specific windows (literature check; not yet done);
+(2) a rule that is not circular. One option is to compute α with rain over a short
+window and melt over a long one, which is what T3 does. This changes what α means,
+so the 0.80/0.20 thresholds would need re-justifying.
+(3) a decision on Mixed: with asymmetric windows, "mixed" means "rain this week on
+top of weeks of melt", which is closer to the physical rain-on-snow definition but
+differs from Davenport et al. and Hamshaw et al.
