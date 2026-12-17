@@ -113,3 +113,84 @@ upper agreement down to 0.61. The largest moves come from α_r = 0.99 (AGU-era) 
 6. **Between methods vs within methods.** The spread between the three defaults (500-yr
    ratio 1.12–1.28) is about as large as the spread within each method's grid, so method
    choice and threshold choice matter about equally for the 500-yr contrast.
+
+# Antecedent window (research question b)
+
+Status: design written 2026-12-16, before the window runs. Not fully blind: the
+benchmark agreement of the 7-day window at default thresholds was already seen
+(`m2_literature_notes.md` §7; 7 d agreed slightly better for all three methods),
+and an older adaptive-window configuration had lower agreement (§6).
+
+## Runs
+
+Each method at its default thresholds (depth 5/10 mm; fraction 0.80/0.20;
+combined 0.80/0.20, R ≥ 5 mm), compared with its 8-day default run:
+
+| Window | Days | Role | Source |
+|---|---|---|---|
+| 8 d * | 7 before + peak day | pub | Davenport et al. (2020); Yu et al. (2022) |
+| 7 d | 6 before + peak day | pub | Kampf & Lefsky (2016); Stein et al. (2020) |
+| Adaptive | ceiling(5 + ln A_mi²), 6–15 here (median 11) | candidate | Peak-independence time (USWRC 1976; Lang et al. 1999); no published use as an antecedent window |
+
+Caveat for depth and combined: their thresholds are window totals in mm. A
+longer window makes them easier to reach, so the adaptive window also shifts the
+effective thresholds at large basins. No published rule scales them with window
+length; we do not scale them.
+
+## Reading rule
+
+1. **Does the window matter?** Same rule as the threshold grid: median |Δ log
+   Q_mix,100| > 0.095, or upper-tail type changed at > 20% of sites.
+2. **Does the data support the adaptive window?** Supported only if it improves
+   benchmark agreement over the 8-day window, with a paired bootstrap 95% CI
+   (resampling the matched benchmark peaks, 2,000 resamples) for the κ difference
+   that excludes zero, in at least two of the three methods. If the benchmark
+   cannot separate them, the answer is "not supported by this benchmark", not
+   "rejected". The same test is reported for 7 d vs 8 d.
+3. Benchmark peaks are also split by basin size (adaptive window ≤ 10 d vs > 10 d),
+   where the adaptive window should help if it helps anywhere. This split is
+   descriptive only (n is small).
+
+## Results (run 2026-12-16)
+
+Window runs are in `classification_grid_runs.rds` (`window` column; run IDs
+`*_win7`, `*_winadapt`). The bootstrap is `_scripts/checks/window_benchmark_bootstrap.R`
+→ `window_benchmark_bootstrap.rds`. All 107 benchmark peaks match under every window.
+
+**1. Does the window matter for the FFA? No.**
+
+| Method | Window | Δ100 | Δ500 | Upper agree | Mixed sites (8 d) | Ratio 100 / 500 yr |
+|---|---|---|---|---|---|---|
+| Depth | 7 d | 0.061 | 0.081 | 0.88 | 103 (120) | 1.06 / 1.25 |
+| Depth | adaptive | 0.074 | 0.109 | 0.84 | 136 (120) | 1.04 / 1.21 |
+| Fraction | 7 d | 0.035 | 0.049 | 0.90 | 167 (173) | 1.07 / 1.21 |
+| Fraction | adaptive | 0.047 | 0.058 | 0.83 | 172 (173) | 1.07 / 1.19 |
+| Combined | 7 d | 0.037 | 0.051 | 0.87 | 78 (86) | 1.04 / 1.11 |
+| Combined | adaptive | 0.051 | 0.069 | 0.85 | 107 (86) | 1.05 / 1.14 |
+
+8-day ratios for comparison: depth 1.03 / 1.24, fraction 1.08 / 1.28, combined 1.04 / 1.12.
+No window run crosses either limit. The window moves results less than the
+published threshold alternatives do.
+
+**2. Does the data support the adaptive window? No.** κ difference against 8 d
+(paired bootstrap, 95% CI):
+
+| Method | 7 d − 8 d | Adaptive − 8 d |
+|---|---|---|
+| Depth (κ₈ 0.30) | **+0.056 [0.009, 0.110]** | −0.020 [−0.081, 0.045] |
+| Fraction (κ₈ 0.45) | **+0.084 [0.025, 0.160]** | −0.015 [−0.091, 0.059] |
+| Combined (κ₈ 0.52) | +0.044 [−0.026, 0.120] | −0.031 [−0.116, 0.058] |
+
+The adaptive window's point estimate is lower than the 8-day window's for all
+three methods, and no CI excludes zero. It is not supported by this benchmark.
+
+**The 7-day window passes the test set for the adaptive window** (CI excludes
+zero for depth and fraction, 2 of 3). The changes rest on 6–9 relabelled peaks
+out of 107, and this direction was seen before the design was written (see
+Status). The 8-day default stays unless the user decides otherwise; both windows
+are published.
+
+**3. By basin size (descriptive).** On large-basin benchmark peaks (adaptive
+window > 10 d, n = 72), the adaptive window changes agreement by −0.042 (depth),
+−0.014 (fraction) and −0.028 (combined). The adaptive window is meant to help
+large basins, and it does not.

@@ -46,9 +46,10 @@ ROLE_AR <- c("0.80" = "pub", "0.90" = "step", "0.95" = "tuned", "0.99" = "ref")
 ROLE_AS <- c("0.20" = "pub", "1/3" = "pub", "0.50" = "tuned")
 
 runs <- list()
-add_run <- function(run_id, method, env, label, role, is_default = FALSE)
-  runs[[run_id]] <<- list(run_id = run_id, method = method, env = env, label = label,
-                          role = role, is_default = is_default)
+add_run <- function(run_id, method, env, label, role, is_default = FALSE, window = "8")
+  runs[[run_id]] <<- list(run_id = run_id, method = method, label = label, role = role,
+                          is_default = is_default, window = window,
+                          env = c(env, CLASS_WINDOW_DAYS = window))
 
 # Depth threshold: low / high (mm)
 add_run("depth_5_10",  "depth_thresh", c(CLASS_DEPTH_LOW_MM = 5,  CLASS_DEPTH_HIGH_MM = 10), "low 5 / high 10",  "pub", TRUE)
@@ -77,6 +78,21 @@ add_run("combo_rmin3",  "frac_depth_3class", c(CLASS_ALPHA_R = 0.80, CLASS_ALPHA
         "alpha_r 0.80 / alpha_s 0.20, R_min 3", "pub")
 add_run("combo_rmin10", "frac_depth_3class", c(CLASS_ALPHA_R = 0.80, CLASS_ALPHA_S = 0.20, CLASS_RAIN_MIN_MM = 10),
         "alpha_r 0.80 / alpha_s 0.20, R_min 10", "pub")
+
+# Antecedent window (research question b): each method at its default thresholds.
+# 7 d: Kampf & Lefsky (2016), Stein et al. (2020). Adaptive: ceiling(5 + ln A_mi2)
+# days (6-15 here), the peak-independence time; a candidate with no published
+# precedent as an antecedent window.
+WIN_BASE <- list(
+  depth = list("depth_thresh", c(CLASS_DEPTH_LOW_MM = 5, CLASS_DEPTH_HIGH_MM = 10)),
+  frac  = list("frac_thresh_3class", c(CLASS_ALPHA_R = 0.80, CLASS_ALPHA_S = 0.20)),
+  combo = list("frac_depth_3class", c(CLASS_ALPHA_R = 0.80, CLASS_ALPHA_S = 0.20, CLASS_RAIN_MIN_MM = 5)))
+for (pre in names(WIN_BASE)) {
+  add_run(paste0(pre, "_win7"), WIN_BASE[[pre]][[1]], WIN_BASE[[pre]][[2]],
+          "default thresholds, 7-day window", "window", window = "7")
+  add_run(paste0(pre, "_winadapt"), WIN_BASE[[pre]][[1]], WIN_BASE[[pre]][[2]],
+          "default thresholds, adaptive window (5 + ln A)", "window", window = "adaptive")
+}
 
 if (nzchar(ONLY)) runs <- runs[intersect(names(runs), trimws(strsplit(ONLY, ",")[[1]]))]
 message(sprintf("%d runs", length(runs)))
@@ -112,7 +128,7 @@ do_run <- function(r) {
   fl <- readRDS(file.path(wd, "ffa_fit_log.rds")) %>% mutate(run_id = r$run_id)
   out <- list(
     run = data.frame(run_id = r$run_id, method = r$method, label = r$label, role = r$role,
-                     is_default = r$is_default, as.data.frame(comp), benchmark_agreement(peaks),
+                     is_default = r$is_default, window = r$window, as.data.frame(comp), benchmark_agreement(peaks),
                      minutes = as.numeric(difftime(Sys.time(), t0, units = "mins"))),
     quantiles = q, fit_log = fl)
   saveRDS(out, cache)
@@ -123,6 +139,8 @@ do_run <- function(r) {
 
 res <- lapply(runs, function(r) { message("Run ", r$run_id); do_run(r) })
 run_tab <- bind_rows(lapply(res, `[[`, "run"))
+if (!"window" %in% names(run_tab)) run_tab$window <- NA_character_
+run_tab$window <- dplyr::coalesce(run_tab$window, "8")   # runs cached before the window column
 q_all   <- bind_rows(lapply(res, `[[`, "quantiles"))
 fl_all  <- bind_rows(lapply(res, `[[`, "fit_log"))
 
