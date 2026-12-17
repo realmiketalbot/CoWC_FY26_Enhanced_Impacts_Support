@@ -119,14 +119,37 @@ correcting, ξ varies in a narrow range **[verify values]**.
   `m2_literature_notes.md`.
 - Under every option, ξ uncertainty should feed into the bootstrap CIs.
 
-## To read in full (add to Zotero)
+## Reading list (priority order)
 
-Madsen & Rosbjerg 1997 (WRR, regional prior for the shape; cited by M&S as the
-route to a more informative prior); Coles & Dixon 1999 (Extremes);
-Hosking & Wallis 1987 (Technometrics); Ribatet et al. 2007 (SERRA);
-Papalexiou & Koutsoyiannis 2013 (WRR); Jarrett 1990 (Geomorphology);
-Villarini & Smith 2010 (WRR, eastern US GEV shapes); Bücher et al. 2021
-(Extremes, penalization toward a constant shape).
+Citations not yet in Zotero are from memory: check volume and pages on import.
+
+**Core: shape priors and penalties**
+1. ~~Martins & Stedinger (2000), WRR 36(3):737–744~~ (read 2026-12-16; see above).
+2. ~~Martins & Stedinger (2001), WRR 37(10):2551–2557~~ (read 2026-12-16; see above).
+3. Madsen & Rosbjerg (1997), WRR: regional (more informative) prior on the shape.
+   M&S's stated route beyond the geophysical prior; the template for option C.
+4. Bücher, Lilienthal, Kinsvater & Fried (2021), Extremes 24:325–348. Penalized
+   quasi-ML that shrinks each site's shape toward a regional value, applied to
+   floods. Read for how the penalty strength is chosen.
+5. Coles & Dixon (1999), Extremes 2(1):5–23. Penalized likelihood keeping ξ < 1,
+   and the argument that PWM/L-moments carry an implicit shape restriction.
+6. Ribatet, Sauquet, Grésillon & Ouarda (2007), SERRA 21:327–339. Regional
+   Bayesian POT/GPD for short records. How is the shape prior built from regional data?
+7. England et al. (2019), Bulletin 17C, USGS TM 4-B5: the regional-skew
+   weighting section (operational precedent for blending at-site and regional shape).
+
+**Estimator behavior at heavy tails**
+8. Hosking & Wallis (1987), Technometrics 29(3):339–349 (in Zotero, no PDF).
+   Which GPD estimator to trust over which ξ range. Most relevant while unconstrained.
+
+**Physical context (Colorado)**
+9. Jarrett (1990), Geomorphology 3:181–195. The ~2,300 m limit on rainfall floods;
+   a candidate covariate for a type-specific prior.
+10. Yu et al. (2022, GRL) and Smith et al. (2018, WRR), both in Zotero. Reread for
+    the type contrast in ξ and for U.S. upper-tail heaviness.
+
+**Optional**
+11. Papalexiou & Koutsoyiannis (2013), WRR 49(1). Record-length bias in shape estimates.
 
 ## Sources found online (2026-12-16)
 
