@@ -48,13 +48,17 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
-<<<<<<< HEAD
-=======
-# Diagnostic figures generated locally by Scripts 8-9 (archived separately
+# Diagnostic figures generated locally by the archived trend scripts
+# (_scripts/_archive/8_*, 9_*; archived separately
 # in the companion Diagnostics repo, not part of this repo's history)
 _diagnostics/
 
->>>>>>> ed86e0dbeba2b3cceef4c6c9e94a61400a872d51
 .DS_Store
-*.DS_StoreRplots.pdf
-_data/sensitivity/
+Rplots.pdf
+
+# Sensitivity runs: per-run outputs stay local; only the compact summaries
+# from Script 8 (classification grid) are tracked.
+_data/sensitivity/*
+!_data/sensitivity/classification_grid_runs.rds
+!_data/sensitivity/classification_grid_quantiles.rds
+!_data/sensitivity/classification_grid_fit_log.rds

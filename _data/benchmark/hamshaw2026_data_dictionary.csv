@@ -1,0 +1,18 @@
+Name,Type,Description
+Rainfall,Flood Type,Flood peak induced by rainfall with negligible amount of snowmelt
+Mixed,Flood Type,Flood peak induced by a combination of rainfall and snowmelt
+Snowmelt,Flood Type,Flood peak induced by snowmelt with negligible amount of rainfall
+Rain-on-Snow,Flood Subtype,"Warm temperatures, rainfall on top of existing snowmelt triggering snowmelt and runoff. Subtype of ""Mixed"" type"
+Long-Duration,Flood Subtype,"Prolonged rainfall inundating the region for an extended period of time. Subtype of ""Rainfall"" type"
+Tropical,Storm Type,Tropical storm or tropical storm remnant generated precipitation
+Atmospheric River ,Storm Type,Atmospheric river generated precipitation
+Mid-Latitude,Storm Type,Precipitation generated from mid-latitude weather systems including mesoscale and synoptic scale systems.
+Cyclonic,Storm Subtype,A cyclonic or low pressure system including mid-latitude cyclone (MLC) or extra-tropical cyclone (ETC).
+Frontal,Storm Subtype,"A warm or cold front passed over the region, bringing precipitation."
+Convective,Storm Subtype,Thunderstorms or other rain produced by local convection.
+Monsoon,Storm Subtype,"A known atmospheric oscillation, such as the North American Monsoon, brought the precipitation to the area."
+High-Pressure,Storm Subtype,A prolonged high-pressure system or atmospheric ridge brought warmer temperatures resulting in increased snowmelt.
+Frozen Ground,Antecedent Condition,Frozen ground limited infiltration
+Saturated Ground,Antecedent Condition,Saturated ground limited infiltration
+Ice Jam,Antecedent Condition,"Ice jam influenced flood peak (e.g., backing up and then rapid increase in streamflow)"
+Snowpack,Antecedent Condition,Snowpack that built up throughout the winter season contributed to the flooding.

@@ -136,6 +136,32 @@ select_threshold_eqd <- function(x, candidates = NULL, probs = seq(0, 0.95, by =
        candidates = candidates, n_exc = n_exc, d = d)
 }
 
+## ── Benchmark agreement (Hamshaw et al. 2026 manual flood types) ──────────
+##
+## Matches classified POT peaks to the benchmark's annual-maximum peaks at the
+## same site within +/- 1 day (WY >= 1986; the largest POT peak if several
+## match). All matched peaks count; Unclassified counts as disagreement.
+## Returns n, agreement, Cohen's kappa (over Rainfall/Mixed/Snowmelt/
+## Unclassified), and Mixed recall and precision.
+benchmark_agreement <- function(peaks, label_col = "flood_type_raw",
+                                bm_file = "_data/benchmark/hamshaw2026_upper_colorado_manual_flood_typing.csv") {
+  bm <- utils::read.csv(bm_file, colClasses = c(sta_id = "character"), fileEncoding = "UTF-8-BOM")
+  bm <- data.frame(site_no = bm$sta_id, bdate = as.Date(bm$peak_date), bm = bm$flood_type)[bm$water_year >= 1986, ]
+  lab <- c(rainfall = "Rainfall", rain_on_snow = "Mixed", snowmelt = "Snowmelt", unclassified = "Unclassified")
+  p <- peaks[peaks$site_no %in% bm$site_no, c("site_no", "peak_date", "peak_flow", label_col)]
+  m <- merge(bm, p, by = "site_no")
+  m <- m[abs(as.numeric(as.Date(m$peak_date) - m$bdate)) <= 1, ]
+  m <- m[order(m$site_no, m$bdate, -m$peak_flow), ]
+  m <- m[!duplicated(m[, c("site_no", "bdate")]), ]
+  ours <- unname(lab[as.character(m[[label_col]])])
+  lv <- c("Rainfall", "Mixed", "Snowmelt", "Unclassified")
+  t <- table(factor(ours, lv), factor(m$bm, lv))
+  po <- sum(diag(t)) / sum(t); pe <- sum(rowSums(t) * colSums(t)) / sum(t)^2
+  data.frame(bm_n = nrow(m), bm_agree = po, bm_kappa = (po - pe) / (1 - pe),
+             bm_mixed_recall = t["Mixed", "Mixed"] / sum(t[, "Mixed"]),
+             bm_mixed_precision = if (sum(t["Mixed", ]) > 0) t["Mixed", "Mixed"] / sum(t["Mixed", ]) else NA_real_)
+}
+
 ## Fit the Poisson–GPD to the peaks x above u, over n_years qualifying years.
 fit_pgpd <- function(x, u, n_years, min_n = 20L) {
   y <- x[is.finite(x) & x > u] - u

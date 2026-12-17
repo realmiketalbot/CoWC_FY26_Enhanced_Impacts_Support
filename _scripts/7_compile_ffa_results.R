@@ -82,6 +82,8 @@ PEAKS_DEPTH_FILE      <- Sys.getenv("FFA_PEAKS_DEPTH_FILE", "_data/pot_peaks_cla
 PEAKS_FRAC_FILE       <- Sys.getenv("FFA_PEAKS_FRAC_FILE", "_data/pot_peaks_classified_frac_thresh_3class.rds")
 PEAKS_FRAC_DEPTH_FILE <- Sys.getenv("FFA_PEAKS_FRAC_DEPTH_FILE", "_data/pot_peaks_classified_frac_depth_3class.rds")
 OUT_DIR         <- Sys.getenv("FFA_OUT_DIR", "_data")
+# Comma-separated subset of methods to fit (sensitivity runs); empty = all.
+FFA_METHODS     <- Sys.getenv("FFA_METHODS", "")
 
 RI_GRID  <- c(2, 5, 10, 25, 50, 100, 200, 500)
 RI_DENSE <- c(seq(1.1, 2, 0.1), seq(2.5, 10, 0.5), seq(11, 500, 1))
@@ -104,6 +106,12 @@ methods <- list(
   frac_depth_3class  = list(peaks = peaks_combo, types = c("rainfall", "snowmelt", "rain_on_snow"), remap = NULL),
   frac_thresh_2class = list(peaks = peaks_frac, types = c("rainfall", "snow_influenced"),           remap = remap_2class)
 )
+
+if (nzchar(FFA_METHODS)) {
+  keep <- trimws(strsplit(FFA_METHODS, ",")[[1]])
+  stopifnot(all(keep %in% names(methods)))
+  methods <- methods[keep]
+}
 
 all_sites <- sort(intersect(unique(c(peaks_dav$site_no, peaks_frac$site_no, peaks_combo$site_no)), names(qual_years)))
 message(sprintf("%d sites x %d methods", length(all_sites), length(methods)))
